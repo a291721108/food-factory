@@ -1,0 +1,24 @@
+.order-filter{align-items:flex-end}
+.order-filter label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:12px;min-width:125px}
+.order-filter input{width:100%;min-width:0;max-width:none}
+.order-filter label:first-child{flex:1;min-width:180px}
+.order-wrap{white-space:normal;min-width:120px;max-width:280px;overflow-wrap:anywhere}
+.order-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.order-section-head h2{margin:0}
+.order-line{border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+.order-line-grid{display:grid;grid-template-columns:minmax(160px,2fr) minmax(85px,.7fr) minmax(100px,1fr) minmax(155px,1.25fr);gap:14px;align-items:start}
+.order-line-grid .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.order-line-grid .text-button{align-self:flex-start;text-align:left}
+.order-line-result,.order-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:var(--soft);padding:14px;border-radius:8px;margin-top:14px}
+.order-totals{margin:14px 0;background:#e6f0eb}
+.order-detail-totals{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}
+.order-line-result strong,.order-totals strong{display:block;font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.order-line-result small,.order-totals small{color:var(--muted)}
+.order-error{color:#a12b2c;font-size:12px;overflow-wrap:anywhere}
+.order-error:empty{display:none}
+.order-section-head .actions{margin:0}
+.btn.danger{color:#a12b2c;border-color:#dba8a8}
+.pill.good{background:#e3f3e8;color:#1d6340}
+.pill.warn{background:#fff0cf;color:#8d5c16}
+@media(max-width:1050px){.order-line-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.order-product{grid-column:1/-1}}
+@media(max-width:650px){.order-detail-totals{grid-template-columns:repeat(2,minmax(0,1fr))}.order-line-result,.order-totals:not(.order-detail-totals){grid-template-columns:repeat(2,minmax(0,1fr))}.order-line-grid{grid-template-columns:1fr}.order-filter label{flex:1;min-width:120px}.order-line-result strong,.order-totals strong{font-size:17px}}

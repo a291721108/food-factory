@@ -1,11 +1,17 @@
 @extends('biscuit.layout')
 @section('title','工作台')
 @section('content')
-<div class="page-head"><div><h1>工作台</h1><p class="muted">维护基础资料，为后续订单、入库和生产准备数据。</p></div></div>
+<div class="page-head"><div><h1>工作台</h1><p class="muted">维护基础资料、客户订单及日常记录。</p></div></div>
 <section class="cards">
 @foreach(['customer'=>['客户档案','维护大客户及联系方式'],'material'=>['物料档案','管理面粉、糖、茶粉及包装材料'],'product'=>['商品SKU','配置口味、配方编号、规格及售价']] as $kind=>$info)
 <article class="panel stat"><div class="stat-top"><span>{{ $info[0] }}</span><span class="pill neutral">已启用 {{ $counts[$kind]['enabled'] }}</span></div><strong>{{ $counts[$kind]['total'] }}</strong><p>{{ $info[1] }}</p><div class="stat-actions"><a class="btn primary" href="{{ route('biscuit.'.$kind.'.create') }}">新增</a><a class="btn" href="{{ route('biscuit.'.$kind.'.index') }}">查看列表</a></div></article>
 @endforeach
 </section>
-<section class="panel phase"><h2>首次使用顺序</h2><ol><li>新增客户档案：客户名称、联系人和收货信息。</li><li>新增物料档案：食品原料统一按克，包材按个，不填写采购入库数量。</li><li>新增商品SKU：单块克重、单块售价及实际包装规格。</li></ol><p class="muted">本批次仅保存基础资料，不产生订单、入库或库存变化。下一批通过验收后再接入。</p></section>
+<section class="panel phase"><h2>首次使用顺序</h2><ol><li>新增客户档案：客户名称、联系人和收货信息。</li><li>新增物料档案：食品原料统一按克，包材按个，不填写采购入库数量。</li><li>新增商品SKU：单块克重、单块售价及实际包装规格。</li></ol><p class="muted">完成客户和商品SKU基础配置后即可录入订单。基础资料及订单录入均不扣减库存。</p></section>
+<section class="panel phase"><div class="order-section-head"><div><h2>大客户订单</h2><p class="muted">选择客户和SKU，登记采购需求；库存、生产与发货后续接入。</p></div><div class="actions"><a class="btn primary" href="{{ route('biscuit.order.create') }}">新增订单</a><a class="btn" href="{{ route('biscuit.order.index') }}">查看订单</a></div></div></section>
+<section class="panel phase"><h2>日常台账</h2><div class="ledger-links">
+@foreach(['baking'=>'烘烤温度','quality'=>'质检抽查','energy'=>'电量统计','labor'=>'人工统计','equipment'=>'设备运行与故障','sanitation'=>'消毒记录','invoice'=>'开票记录'] as $key=>$label)
+    <a class="btn" href="{{ route('biscuit.ledger.'.$key.'.index') }}">{{ $label }}</a>
+@endforeach
+</div></section>
 @endsection

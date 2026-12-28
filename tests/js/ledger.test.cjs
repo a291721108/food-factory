@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {difference}=require('../../public/biscuit/ledger.js');
+assert.equal(difference('4795','4825',true),'30.000');
+assert.equal(difference('2390','2392',true),'2.000');
+assert.equal(difference('10.100','10.300',true),'0.200');
+assert.equal(difference('999999999999.999','999999999999.999',true),'0.000');
+assert.equal(difference('','100',true),null);
+assert.equal(difference('200','100',true),null);
+assert.equal(difference('100','200',false),null);
+assert.equal(difference('100.0001','200',true),null);
+assert.equal(difference('','',false),null);
+console.log('9 ledger difference cases passed');
