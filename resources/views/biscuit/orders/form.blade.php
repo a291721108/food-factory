@@ -52,7 +52,7 @@
                     <label class="field order-product">商品SKU <span class="required">*</span><select required data-product></select><small class="muted" data-spec>—</small></label>
                     <label class="field">购买单位 <span class="required">*</span><select required data-unit></select></label>
                     <label class="field">购买数量 <span class="required">*</span><input type="text" inputmode="decimal" maxlength="11" required data-qty placeholder="数量"></label>
-                    <label class="field">成交单价（元/购买单位） <span class="required">*</span><input type="text" inputmode="decimal" maxlength="19" required data-price><small class="muted">参考：<span data-reference>—</span>（按原始精度计算）</small><button type="button" class="text-button" data-reset-price>恢复参考价</button></label>
+                    <label class="field">成交单价（元/购买单位） <span class="required">*</span><input type="text" inputmode="decimal" maxlength="19" required data-price><small class="muted">参考：<span data-reference>—</span></small><button type="button" class="text-button" data-reset-price>恢复参考价</button></label>
                 </div>
                 <div class="order-line-result">
                     <div><small>折算块数</small><strong data-pieces>—</strong></div>

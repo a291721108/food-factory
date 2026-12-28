@@ -7,7 +7,7 @@
 <label>关键词<input name="q" value="{{ $filters['q']??'' }}" placeholder="物料、库存批号、操作标识"></label>
 <label>开始日期<input type="date" name="from" value="{{ $filters['from']??'' }}"></label>
 <label>结束日期<input type="date" name="to" value="{{ $filters['to']??'' }}"></label>
-<label>业务类型<select name="biz"><option value="">全部</option>@foreach(['INBOUND','ADJUST','QUALITY','REVERSE','INPUT','OUTPUT','SHIPMENT','PROD_RESTORE','PROD_VOID'] as $v)<option value="{{ $v }}" @selected(($filters['biz']??'')===$v)>{{ \App\Models\Biscuit\StockLog::TYPES[$v] }}</option>@endforeach</select></label>
+<label>业务类型<select name="biz"><option value="">全部</option>@foreach(['INBOUND','ADJUST','QUALITY','REVERSE','INPUT','OUTPUT','SHIPMENT'] as $v)<option value="{{ $v }}" @selected(($filters['biz']??'')===$v)>{{ \App\Models\Biscuit\StockLog::TYPES[$v] }}</option>@endforeach</select></label>
 @if(isset($filters['stock_id']))<input type="hidden" name="stock_id" value="{{ $filters['stock_id'] }}">@endif
 <button type="submit" class="btn primary">查询</button><a class="btn" href="{{ route('biscuit.stock.logs') }}">重置</a>
 </form>

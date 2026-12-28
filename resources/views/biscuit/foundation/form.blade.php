@@ -40,7 +40,7 @@
 <h2>实物包装及售价</h2>
 <p class="muted">单块指一个独立包装。盒、箱不需要另建SKU，未使用的外包装数量留空即可。</p>
 @if($editing)<div class="alert warning">已有商品的配方、口味及实物规格保持不变；价格、保质期、名称等允许修改。如果规格不同，请新增SKU。</div>@endif
-@if($editing && $record->sale_unit!=='块')<div class="alert warning">历史成交配置为 ¥{{ \App\Support\Biscuit\NumberDisplay::decimal($record->unit_price) }}/{{ $record->sale_unit }}，请手动填写确认后的单块价。保存后自动按新单块参考价换算，不修改历史订单。</div>@endif
+@if($editing && $record->sale_unit!=='块')<div class="alert warning">历史成交配置为 ¥{{ $record->unit_price }}/{{ $record->sale_unit }}，请手动填写确认后的单块价。保存后自动按新单块参考价换算，不修改历史订单。</div>@endif
 <div class="form-grid">
 @include('biscuit.foundation.partials.input',['name'=>'piece_weight_g','label'=>'单块净重（克）','value'=>$record->piece_weight_g,'required'=>true,'readonly'=>$editing,'inputType'=>'number','min'=>'0.001','max'=>1000000,'step'=>'0.001','placeholder'=>'例如 100'])
 @include('biscuit.foundation.partials.input',['name'=>'unit_price','label'=>'单块参考售价（元）','value'=>$editing&&$record->sale_unit!=='块'?'':$record->unit_price,'required'=>true,'inputType'=>'number','min'=>0,'max'=>1000000,'step'=>'0.0001','placeholder'=>'例如 5.00'])

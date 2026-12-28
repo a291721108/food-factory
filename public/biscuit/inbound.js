@@ -18,7 +18,6 @@
  }
  if(typeof module!=='undefined'&&module.exports)module.exports={calculate,format};
  if(typeof document==='undefined')return;
- const display=globalThis.BiscuitNumber;
  document.querySelectorAll('[data-inbound-form]').forEach(form=>{
    const config=JSON.parse(form.dataset.config),materials=config.materials;
    const rows=form.querySelector('[data-rows]'),template=form.querySelector('template'),add=form.querySelector('[data-add]'),submit=form.querySelector('[data-submit]');
@@ -41,11 +40,11 @@
        error.textContent='';out.textContent='—';
        files+=field(row,'photos').files.length+field(row,'report').files.length;
        if(!m||!q||(needs&&!per.value)){complete=false;return;}
-       try{const result=calculate(m.type,u,q,per.value);out.textContent=display.quantity(format(result.actual),result.base)+(result.base==='g'?' 克':' 个');if(result.base==='g')food+=result.actual;else pack+=result.actual;}
+       try{const result=calculate(m.type,u,q,per.value);out.textContent=format(result.actual)+(result.base==='g'?' 克':' 个');if(result.base==='g')food+=result.actual;else pack+=result.actual;}
        catch(e){complete=false;error.textContent=e.message;}
      });
-     form.querySelector('[data-food-total]').textContent=complete?display.scaled(food)+' 克':'—';
-     form.querySelector('[data-pack-total]').textContent=complete?display.quantity(format(pack),'pcs')+' 个':'—';
+     form.querySelector('[data-food-total]').textContent=complete?format(food)+' 克':'—';
+     form.querySelector('[data-pack-total]').textContent=complete?format(pack)+' 个':'—';
      form.querySelector('[data-file-count]').textContent=files+' / 15 个文件';
      form.querySelector('[data-file-count]').classList.toggle('inbound-error',files>15);
      add.disabled=list.length>=30;submit.disabled=form.dataset.sent==='1';

@@ -7,7 +7,7 @@
 <h2>单据信息</h2><dl class="details">
 <div><dt>到货日期</dt><dd>{{ $first->inbound_date }}</dd></div><div><dt>来源</dt><dd>{{ \App\Models\Biscuit\MaterialInbound::SOURCE[$first->source_type]??'未知' }}</dd></div>
 <div><dt>关联订单</dt><dd>@if($first->order_id)<a href="{{ route('biscuit.order.show',$first->order_id) }}">订单 #{{ $first->order_id }}</a>@else 未关联 @endif</dd></div>
-<div><dt>整单采购金额（元）</dt><dd>{{ \App\Support\Biscuit\NumberDisplay::decimal($receiptCost,'未记录/历史待核验') }}</dd></div><div><dt>整单备注</dt><dd class="preserve">{{ $first->receipt_remark??'—' }}</dd></div><div><dt>录入人员 / 时间</dt><dd>{{ $first->created_by??$first->operator_id??'未知' }} · {{ $first->created_at }}</dd></div>
+<div><dt>整单采购金额（元）</dt><dd>{{ $receiptCost??'未记录/历史待核验' }}</dd></div><div><dt>整单备注</dt><dd class="preserve">{{ $first->receipt_remark??'—' }}</dd></div><div><dt>录入人员 / 时间</dt><dd>{{ $first->created_by??$first->operator_id??'未知' }} · {{ $first->created_at }}</dd></div>
 @if($first->status===2)<div><dt>冲销时间</dt><dd>{{ $first->reversed_at??'旧记录' }}</dd></div><div><dt>冲销原因</dt><dd>{{ $first->reverse_reason??'未记录' }}</dd></div>@endif
 </dl>
 </section>
@@ -15,8 +15,8 @@
 <section class="panel form-panel">
 <div class="stock-section-head"><div><h2>{{ $line->material_name??('历史物料 #'.$line->material_id) }}</h2><small class="muted mono">{{ $line->inbound_no }} · {{ $line->material_code??'历史编码待核验' }}</small></div><span class="pill {{ $line->status===2?'neutral':'on' }}">{{ $line->status===2?'已冲销':($line->snapshot_version===1?'已入库':'历史待核验') }}</span></div>
 <dl class="details">
-<div><dt>原始实收数量</dt><dd>{{ \App\Support\Biscuit\NumberDisplay::quantity($line->input_qty,$line->input_unit,'未知') }} {{ $line->input_unit??'' }}</dd></div><div><dt>每录入单位基础量</dt><dd>{{ \App\Support\Biscuit\NumberDisplay::quantity($line->unit_content,$line->base_unit,'无需换算/历史未知') }} {{ $line->unit_content!==null?($line->base_unit??''):'' }}</dd></div>
-<div><dt>实际入库基础量</dt><dd>{{ \App\Support\Biscuit\NumberDisplay::quantity($line->actual_qty,$line->base_unit) }} {{ $line->base_unit??'历史单位待核验' }}</dd></div><div><dt>原始厂家批号</dt><dd>{{ $line->supplier_batch_no??'未记录' }}</dd></div>
+<div><dt>原始实收数量</dt><dd>{{ $line->input_qty??'未知' }} {{ $line->input_unit??'' }}</dd></div><div><dt>每录入单位基础量</dt><dd>{{ $line->unit_content??'无需换算/历史未知' }} {{ $line->unit_content!==null?($line->base_unit??''):'' }}</dd></div>
+<div><dt>实际入库基础量</dt><dd>{{ $line->actual_qty }} {{ $line->base_unit??'历史单位待核验' }}</dd></div><div><dt>原始厂家批号</dt><dd>{{ $line->supplier_batch_no??'未记录' }}</dd></div>
 <div><dt>生产日期</dt><dd>{{ $line->manufactured_on??'未核验' }}</dd></div><div><dt>到期日期</dt><dd>{{ $line->expires_on??'未核验/不适用' }}</dd></div>
 <div><dt>供应商</dt><dd>{{ $line->supplier_name??'未记录' }}</dd></div><div><dt>生产厂家</dt><dd>{{ $line->manufacturer_name??'未记录' }}</dd></div>
 <div><dt>标签保质期</dt><dd>{{ $line->shelf_life_text??'—' }}</dd></div><div><dt>批号或标签原文</dt><dd>{{ $line->batch_raw??'—' }}</dd></div>
@@ -27,7 +27,7 @@
 </dl>
 <h3>关联库存批次</h3>
 @forelse($line->stocks as $s)
-<p><a class="mono" href="{{ route('biscuit.stock.show',$s->id) }}">{{ $s->lot_no }}</a> · 当前余额 {{ \App\Support\Biscuit\NumberDisplay::quantity($s->remain_qty,$s->base_unit) }} {{ $s->base_unit }} · {{ \App\Services\Biscuit\StockService::state($s,now()->toDateString()) }}</p>
+<p><a class="mono" href="{{ route('biscuit.stock.show',$s->id) }}">{{ $s->lot_no }}</a> · 当前余额 {{ $s->remain_qty }} {{ $s->base_unit }} · {{ \App\Services\Biscuit\StockService::state($s,now()->toDateString()) }}</p>
 @empty
 <p class="muted">无可靠关联库存，请人工核验。</p>
 @endforelse

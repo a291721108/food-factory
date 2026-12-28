@@ -108,10 +108,6 @@ final class LedgerCatalog
     {
         $v = self::value($row,$name);
         if ($v===null || $v==='') return '—';
-        foreach ($config['fields'] as $field) {
-            if ($field['name']===$name && $field['type']==='number') return \App\Support\Biscuit\NumberDisplay::decimal($v);
-        }
-        if (in_array($name,['start_reading','end_reading','reading_diff','used_kwh'],true)) return \App\Support\Biscuit\NumberDisplay::decimal($v);
         return (string)(self::options($config,$name)[$v] ?? $v);
     }
 

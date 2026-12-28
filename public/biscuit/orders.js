@@ -41,7 +41,6 @@
     }
     if(typeof module!=='undefined'&&module.exports) module.exports={scaled,format,quote,calculate};
     if(typeof document==='undefined') return;
-    const display=globalThis.BiscuitNumber;
     document.querySelectorAll('[data-order-form]').forEach(form=>{
         const config=JSON.parse(form.dataset.config),customers=config.customers,products=config.products,snapshots=config.snapshots;
         const rows=form.querySelector('[data-order-rows]'),template=form.querySelector('[data-line-template]');
@@ -74,7 +73,7 @@
             options(unit,valid.length?valid.map(v=>[v,v]):[['','先选择商品']],valid.includes(preferred)?preferred:(valid[0]??''));
             if(resetPrice) {
                 const price=row.querySelector('[data-price]');
-                try {price.value=s?display.input(format(quote(s,unit.value).price,4)):'';}catch(e){price.value='';}
+                try {price.value=s?format(quote(s,unit.value).price,4):'';}catch(e){price.value='';}
             }
         }
         function renderRow(row) {
@@ -84,12 +83,12 @@
             write('pieces','—');write('weight','—');write('amount','—');write('reference','—');error.textContent='';
             if(!s) {write('spec','请选择有效的商品SKU');return null;}
             const previous=own(snapshots,row.querySelector('[data-line-id]').value);
-            write('spec',s.recipe_code+' · '+s.flavor+' · '+display.decimal(s.piece_weight_g)+'g/块'+(s.pieces_per_box?' · '+s.pieces_per_box+'块/盒':'')+(s.pieces_per_carton?' · '+s.pieces_per_carton+'块/箱':'')+(previous&&String(previous.id)===String(s.id)?' · 历史快照':''));
+            write('spec',s.recipe_code+' · '+s.flavor+' · '+s.piece_weight_g+'g/块'+(s.pieces_per_box?' · '+s.pieces_per_box+'块/盒':'')+(s.pieces_per_carton?' · '+s.pieces_per_carton+'块/箱':'')+(previous&&String(previous.id)===String(s.id)?' · 历史快照':''));
             try {
-                write('reference',display.scaled(quote(s,unit).price,4));
+                write('reference',format(quote(s,unit).price,4));
                 if(!qty||!price) return null;
                 const c=calculate(s,unit,qty,price);
-                write('pieces',String(c.pieces));write('weight',display.scaled(c.weight,3));write('amount',format(c.amount,2));
+                write('pieces',String(c.pieces));write('weight',format(c.weight,3));write('amount',format(c.amount,2));
                 return c;
             } catch(e) {error.textContent=e.message;return null;}
         }
@@ -105,7 +104,7 @@
             });
             if(amount>MAX_CENTS) ok=false;
             form.querySelector('[data-total-pieces]').textContent=ok?String(pieces):'—';
-            form.querySelector('[data-total-weight]').textContent=ok?display.scaled(weight,3):'—';
+            form.querySelector('[data-total-weight]').textContent=ok?format(weight,3):'—';
             form.querySelector('[data-total-amount]').textContent=amount>MAX_CENTS?'金额超限':ok?format(amount,2):'—';
             add.disabled=items.length>=50;
             // Backend remains authoritative; a form error can still be submitted for server validation.
@@ -127,8 +126,8 @@
                 else list.push([String(previous.id),previous.product_name+' · '+previous.sku_code+'（本单快照）']);
             }
             options(row.querySelector('[data-product]'),list,selected);
-            row.querySelector('[data-qty]').value=initial.sale_unit==='斤'?display.input(scalar(initial.quantity)):scalar(initial.quantity).replace(/^(\d+)\.0+$/,'$1');
-            row.querySelector('[data-price]').value=display.input(scalar(initial.unit_price));
+            row.querySelector('[data-qty]').value=scalar(initial.quantity);
+            row.querySelector('[data-price]').value=scalar(initial.unit_price);
             setUnits(row,scalar(initial.sale_unit),false);
             rows.append(frag);
         }

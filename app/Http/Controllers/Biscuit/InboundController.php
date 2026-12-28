@@ -24,32 +24,13 @@ class InboundController extends Controller
         if (!empty($filters['q'])) $matched->where(function($q)use($filters){
             $term='%'.$filters['q'].'%';
             foreach (['receipt_no','inbound_no','material_code','material_name','supplier_name','manufacturer_name','supplier_batch_no'] as $col) $q->orWhere($col,'like',$term);
-            // Legacy rows without a historical name can also be found by current catalog name.
-            $q->orWhere(fn($missing)=>$missing->where(fn($blank)=>$blank->whereNull('material_name')->orWhere('material_name',''))
-                ->whereHas('material',fn($mat)=>$mat->where('name','like',$term)));
         });
         if (!empty($filters['from'])) $matched->where('inbound_date','>=',$filters['from']);
         if (!empty($filters['to'])) $matched->where('inbound_date','<=',$filters['to']);
         if (isset($filters['source'])) $matched->where('source_type',$filters['source']);
         $groups=$query->whereIn('receipt_no',$matched)->selectRaw('receipt_no, MIN(id) AS first_id, MAX(inbound_date) AS arrival, COUNT(*) AS line_count, MAX(source_type) AS source_kind, MAX(order_id) AS linked_order, CASE WHEN COUNT(receipt_total_cost)=1 THEN MAX(receipt_total_cost) ELSE NULL END AS receipt_cost, MIN(status) AS min_status, MAX(status) AS max_status')
             ->groupBy('receipt_no')->orderByDesc('arrival')->orderByDesc('first_id')->paginate(15)->withQueryString();
-        // Read all detail lines for the receipts on this page in one batch.
-        // Do not use the search-matched lines alone or split receipt pagination.
-        $materialNames=MaterialInbound::query()
-            ->whereIn('receipt_no',$groups->getCollection()->pluck('receipt_no'))
-            ->with('material:id,name')
-            ->orderBy('id')
-            ->get(['id','receipt_no','material_id','material_name'])
-            ->groupBy('receipt_no')
-            ->map(function($lines) {
-                return $lines->map(function($line) {
-                    $name=trim((string)$line->material_name);
-                    if ($name!=='') return $name;
-                    $current=trim((string)($line->material?->name??''));
-                    return $current!==''?$current.'（当前档案）':('物料 #'.$line->material_id.'（名称未记录）');
-                })->unique()->values()->implode('、');
-            });
-        return view('biscuit.inbound.index',compact('groups','filters','materialNames'));
+        return view('biscuit.inbound.index',compact('groups','filters'));
     }
 
     public function create()

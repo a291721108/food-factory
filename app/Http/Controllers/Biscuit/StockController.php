@@ -14,22 +14,21 @@ class StockController extends Controller
 
     public function index(Request $r)
     {
-        $v=Validator::make($r->query(),['q'=>'nullable|string|max:100','type'=>'nullable|in:1,3,4','available'=>'nullable|in:1','material_id'=>'nullable|integer|min:1','product_id'=>'nullable|integer|min:1'],
+        $v=Validator::make($r->query(),['q'=>'nullable|string|max:100','type'=>'nullable|in:1,3,4','available'=>'nullable|in:1','material_id'=>'nullable|integer|min:1'],
             ['in'=>'筛选项无效。','max'=>'搜索内容过长。','integer'=>'物料编号错误。']);
         if ($v->fails()) return redirect()->route('biscuit.stock.index')->withErrors($v);
         $filters=$v->validated();$today=now()->toDateString();
         $q=StockBatch::query()->whereIn('type',[1,3,4]);
         if (isset($filters['type'])) $q->where('type',$filters['type']);
         if (isset($filters['material_id'])) $q->where('material_id',$filters['material_id']);
-        if (isset($filters['product_id'])) $q->where('product_id',$filters['product_id']);
         if (!empty($filters['q'])) $q->where(function($sub)use($filters){
             $term='%'.$filters['q'].'%';
             $sub->where('lot_no','like',$term)->orWhere('item_name','like',$term)->orWhere('item_code','like',$term);
         });
         $summary=(clone $q)->where('status',1)->selectRaw('type,material_id,product_id,base_unit,snapshot_version,MAX(item_name) AS display_name,MAX(item_code) AS display_code,SUM(remain_qty) AS physical_qty,COUNT(*) AS batches')
             ->groupBy('type','material_id','product_id','base_unit','snapshot_version')->orderBy('type')->orderBy('material_id')->paginate(15,['*'],'summary_page')->withQueryString();
-        $usable=StockService::usableQuery(clone $q,$today)->selectRaw('type,material_id,product_id,base_unit,SUM(remain_qty) AS usable_qty')
-            ->groupBy('type','material_id','product_id','base_unit')->get()->keyBy(fn($s)=>$s->type.':'.($s->material_id??$s->product_id).':'.$s->base_unit);
+        $usable=StockService::usableQuery(clone $q,$today)->selectRaw('type,material_id,base_unit,SUM(remain_qty) AS usable_qty')
+            ->groupBy('type','material_id','base_unit')->get()->keyBy(fn($s)=>$s->type.':'.$s->material_id.':'.$s->base_unit);
         if (!empty($filters['available'])) StockService::usableQuery($q,$today);
         $batches=$q->orderByRaw('CASE WHEN expires_on IS NULL THEN 1 ELSE 0 END')->orderBy('expires_on')->orderBy('stocked_date')->orderBy('id')->paginate(20)->withQueryString();
         return view('biscuit.stock.index',compact('summary','usable','batches','filters','today'));
@@ -39,18 +38,16 @@ class StockController extends Controller
     {
         $batch=StockBatch::findOrFail($id);
         if ($batch->source_type===1) $batch->load('inbound');
-        if ($batch->source_type===2&&$batch->type===3) $batch->load('production');
         $logs=$batch->logs()->with('stock')->orderByDesc('id')->paginate(20)->withQueryString();
         $reconciled=$this->service->reconcile($batch);
         $canAdjust=$batch->snapshot_version===1&&$batch->status===1&&$batch->source_type===1&&in_array($batch->type,[1,4],true)&&$reconciled===true;
-        $canQuality=$canAdjust||($batch->snapshot_version===1&&$batch->status===1&&$batch->source_type===2&&$batch->type===3&&$reconciled===true);
         $adjustKey=strtoupper((string)Str::ulid());$qualityKey=strtoupper((string)Str::ulid());$today=now()->toDateString();
-        return view('biscuit.stock.show',compact('batch','logs','reconciled','canAdjust','canQuality','adjustKey','qualityKey','today'));
+        return view('biscuit.stock.show',compact('batch','logs','reconciled','canAdjust','adjustKey','qualityKey','today'));
     }
 
     public function logs(Request $r)
     {
-        $v=Validator::make($r->query(),['q'=>'nullable|string|max:100','from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d'.($r->filled('from')?'|after_or_equal:from':''),'biz'=>'nullable|in:INBOUND,ADJUST,QUALITY,REVERSE,INPUT,OUTPUT,SHIPMENT,PROD_RESTORE,PROD_VOID','stock_id'=>'nullable|integer|min:1'],
+        $v=Validator::make($r->query(),['q'=>'nullable|string|max:100','from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d'.($r->filled('from')?'|after_or_equal:from':''),'biz'=>'nullable|in:INBOUND,ADJUST,QUALITY,REVERSE,INPUT,OUTPUT,SHIPMENT','stock_id'=>'nullable|integer|min:1'],
             ['date_format'=>'日期格式错误。','after_or_equal'=>'结束日期不得早于开始日期。','max'=>'关键词过长。','in'=>'业务类型无效。','integer'=>'库存编号不正确。']);
         if ($v->fails()) return redirect()->route('biscuit.stock.logs')->withErrors($v);
         $filters=$v->validated();$q=StockLog::with('stock');
