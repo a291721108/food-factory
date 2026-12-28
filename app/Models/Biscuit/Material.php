@@ -20,6 +20,9 @@ class Material extends Model
         'spec',
         'base_unit',
         'status',
+        'remark',
+        'created_by',
+        'updated_by',
     ];
 
     protected $casts = [

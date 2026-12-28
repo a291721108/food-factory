@@ -25,6 +25,11 @@ class Product extends Model
         'unit_price',
         'sale_options',
         'status',
+        'remark',
+        'created_by',
+        'updated_by',
+        'shelf_life_months',
+        'image_path',
     ];
 
     protected $casts = [
@@ -36,6 +41,7 @@ class Product extends Model
         'unit_price' => 'decimal:4',
         'sale_options' => 'array',
         'status' => 'integer',
+        'shelf_life_months' => 'integer',
     ];
 
     public function orderItems()

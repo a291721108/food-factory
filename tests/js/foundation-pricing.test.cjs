@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const preview=require('../../public/biscuit/admin.js');
+assert.deepEqual(preview(100,5,6,'boxes',10).rows,[['块',1,100,5],['斤',5,500,25],['盒',6,600,30],['箱',60,6000,300]]);
+assert.deepEqual(preview(100,5,NaN,'pieces',60).rows,[['块',1,100,5],['斤',5,500,25],['箱',60,6000,300]]);
+assert.equal(preview(120,5,NaN,'pieces',NaN).rows.length,2);
+assert.match(preview(120,5,NaN,'pieces',NaN).hint,/整块/);
+assert.equal(preview(0,5,6,'boxes',10).rows.length,0);
+assert.equal(preview(100,-5,6,'boxes',10).rows.length,0);
+assert.match(preview(100,5,NaN,'boxes',10).hint,/每盒/);
+assert.match(preview(100,5,10000,'boxes',100).hint,/100000/);
+assert.equal(preview(120,1,NaN,'pieces',NaN).rows[1][3],4.1667);
+console.log('9 preview assertions passed.');

@@ -1,3 +1,40 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $title ?? '工作台' }} · 饼干厂管理</title><link rel="stylesheet" href="{{ asset('biscuit/admin.css') }}?v=3.4"></head><body><div class="layout"><aside class="sidebar"><div class="brand"><div class="brand-mark">饼</div><div><strong>饼干厂管理</strong><small>生产 · 库存 · 溯源</small></div></div><nav class="nav-scroll"><div class="nav-group"><div class="group-title">总览</div><a class="nav-link {{ ($page ?? 'dashboard') === 'dashboard' ? 'active' : '' }}" data-nav="dashboard" href="{{ route('biscuit.dashboard') }}"><span class="nav-icon">⌂</span>工作台</a></div><div class="nav-group"><div class="group-title">业务管理</div><a class="nav-link {{ ($page ?? 'dashboard') === 'orders' ? 'active' : '' }}" data-nav="orders" href="{{ route('biscuit.orders.index') }}"><span class="nav-icon">▤</span>客户订单</a><a class="nav-link {{ ($page ?? 'dashboard') === 'inbound' ? 'active' : '' }}" data-nav="inbound" href="{{ route('biscuit.inbound.index') }}"><span class="nav-icon">↓</span>原料入库记录</a><a class="nav-link {{ ($page ?? 'dashboard') === 'production' ? 'active' : '' }}" data-nav="production" href="{{ route('biscuit.production.index') }}"><span class="nav-icon">▧</span>生产与包装<small class="nav-pending">待接入</small></a><a class="nav-link {{ ($page ?? 'dashboard') === 'shipment' ? 'active' : '' }}" data-nav="shipment" href="{{ route('biscuit.shipment.index') }}"><span class="nav-icon">↗</span>发货出库<small class="nav-pending">待接入</small></a></div><div class="nav-group"><div class="group-title">库存与溯源</div><a class="nav-link {{ ($page ?? 'dashboard') === 'stock' ? 'active' : '' }}" data-nav="stock" href="{{ route('biscuit.stock.index') }}"><span class="nav-icon">▣</span>库存管理</a><a class="nav-link {{ ($page ?? 'dashboard') === 'stock-log' ? 'active' : '' }}" data-nav="stock-log" href="{{ route('biscuit.stock.logs') }}"><span class="nav-icon">≋</span>库存流水</a><a class="nav-link {{ ($page ?? 'dashboard') === 'trace' ? 'active' : '' }}" data-nav="trace" href="{{ route('biscuit.trace.index') }}"><span class="nav-icon">◎</span>批次溯源<small class="nav-pending">待接入</small></a></div><div class="nav-group"><div class="group-title">基础资料</div><a class="nav-link {{ ($page ?? 'dashboard') === 'material' ? 'active' : '' }}" data-nav="material" href="{{ route('biscuit.material.index') }}"><span class="nav-icon">◇</span>物料管理</a><a class="nav-link {{ ($page ?? 'dashboard') === 'recipe' ? 'active' : '' }}" data-nav="recipe" href="{{ route('biscuit.recipe.index') }}"><span class="nav-icon">☷</span>配方管理</a><a class="nav-link {{ ($page ?? 'dashboard') === 'product' ? 'active' : '' }}" data-nav="product" href="{{ route('biscuit.product.index') }}"><span class="nav-icon">▦</span>商品规格</a></div><div class="nav-group"><div class="group-title">日常台账</div><a class="nav-link {{ ($page ?? 'dashboard') === 'daily' ? 'active' : '' }}" data-nav="daily" href="{{ route('biscuit.daily.index') }}"><span class="nav-icon">▤</span>日常管理记录</a><a class="nav-link {{ ($page ?? 'dashboard') === 'baking' ? 'active' : '' }}" data-nav="baking" href="{{ route('biscuit.baking.index') }}"><span class="nav-icon">♨</span>烘烤记录<small class="nav-pending">待接入</small></a><a class="nav-link {{ ($page ?? 'dashboard') === 'quality' ? 'active' : '' }}" data-nav="quality" href="{{ route('biscuit.quality.index') }}"><span class="nav-icon">✓</span>质检抽查记录</a><a class="nav-link {{ ($page ?? 'dashboard') === 'energy' ? 'active' : '' }}" data-nav="energy" href="{{ route('biscuit.energy.index') }}"><span class="nav-icon">ϟ</span>电量统计<small class="nav-pending">待接入</small></a><a class="nav-link {{ ($page ?? 'dashboard') === 'labor' ? 'active' : '' }}" data-nav="labor" href="{{ route('biscuit.labor.index') }}"><span class="nav-icon">♙</span>人工统计<small class="nav-pending">待接入</small></a><a class="nav-link {{ ($page ?? 'dashboard') === 'equipment' ? 'active' : '' }}" data-nav="equipment" href="{{ route('biscuit.equipment.index') }}"><span class="nav-icon">⚙</span>设备运行<small class="nav-pending">待接入</small></a><a class="nav-link {{ ($page ?? 'dashboard') === 'sanitation' ? 'active' : '' }}" data-nav="sanitation" href="{{ route('biscuit.sanitation.index') }}"><span class="nav-icon">✧</span>消毒记录<small class="nav-pending">待接入</small></a><a class="nav-link {{ ($page ?? 'dashboard') === 'invoice' ? 'active' : '' }}" data-nav="invoice" href="{{ route('biscuit.invoice.index') }}"><span class="nav-icon">▥</span>开票记录<small class="nav-pending">待接入</small></a></div></nav><div class="nav-footer"><i class="dot"></i>V3.4 · 统一业务模块</div></aside><main class="main"><header class="topbar"><div class="breadcrumbs"><button type="button" class="mobile-btn" data-menu aria-label="打开菜单">☰</button><span>工厂管理</span><span>›</span><b data-breadcrumb>{{ $title ?? '工作台' }}</b></div><div class="top-actions"><span class="demo-label">{{ !empty($pending) ? '待接入 · 页面示例' : '真实业务数据' }}</span><span class="top-date">{{ now()->toDateString() }}</span><div class="user"><span class="avatar">管</span><span>{{ auth()->user()?->name ?? '本地开发' }}</span></div></div></header><div class="content">@include('biscuit.partials.messages')
-@if(!empty($pending))<div class="notice pending-notice" role="status"><strong>此模块尚未接入数据库。</strong> 下方为页面及示例数据，仅供确认操作方式，不会生成真实生产、出库或溯源记录。</div>@endif
-@yield('content')</div></main></div><div class="photo-modal" data-photo-modal hidden><button type="button" class="photo-modal-close" data-photo-close aria-label="关闭图片">×</button><figure><img data-photo-large alt="称重工作照"><figcaption data-photo-caption></figcaption></figure></div><div class="dialog-overlay" data-dialog hidden><div class="dialog"><div class="dialog-head"><h2>记录详情</h2><button class="remove" type="button" data-close aria-label="关闭">×</button></div><div class="dialog-body" data-dialog-body></div><div class="dialog-foot"><button class="btn secondary" type="button" data-close>关闭</button></div></div></div><div class="overlay-mobile" data-menu-close hidden></div><div class="toast" data-toast hidden></div><script src="{{ asset('biscuit/admin.js') }}?v=3.4"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@yield('title','工作台') · 饼干厂溯源管理</title>
+<link rel="stylesheet" href="{{ asset('biscuit/admin.css') }}?v=foundation1">
+<script src="{{ asset('biscuit/admin.js') }}?v=foundation1" defer></script>
+</head>
+<body>
+@php($modules=['customer'=>'客户档案','material'=>'物料档案','product'=>'商品SKU'])
+<aside class="sidebar" id="sidebar">
+    <a href="{{ route('biscuit.dashboard') }}" class="brand"><span class="brand-mark">饼</span><span>饼干厂管理<small>生产与食品溯源</small></span></a>
+    <nav aria-label="后台导航">
+        <a href="{{ route('biscuit.dashboard') }}" @class(['nav-link','active'=>request()->routeIs('biscuit.dashboard')])><span class="nav-icon">⌂</span>工作台</a>
+        <div class="nav-label">基础资料</div>
+        @foreach($modules as $key=>$label)
+            <a href="{{ route('biscuit.'.$key.'.index') }}" @class(['nav-link','active'=>request()->routeIs('biscuit.'.$key.'.*')])><span class="nav-icon">{{ ['customer'=>'客','material'=>'料','product'=>'品'][$key] }}</span>{{ $label }}</a>
+        @endforeach
+        <div class="nav-label">后续批次</div>
+        @foreach(['客户订单','原料到货','生产与包装','库存管理','发货与溯源','日常台账'] as $label)
+            <span class="nav-link disabled">{{ $label }}<small>待开发</small></span>
+        @endforeach
+    </nav>
+    <div class="sidebar-foot">第一批 · 基础资料</div>
+</aside>
+<div class="main">
+<header class="topbar">
+    <button type="button" class="mobile-menu" id="menu-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+    <span class="top-context">管理后台 / @yield('title','工作台')</span>
+    <div class="account">{{ auth('web')->user()->name ?? '当前用户' }}
+        <form method="post" action="{{ route('biscuit.logout') }}">@csrf<button class="text-button" type="submit">退出</button></form>
+    </div>
+</header>
+<main class="content">
+    @include('biscuit.foundation.partials.messages')
+    @yield('content')
+</main>
+</div>
+</body>
+</html>
