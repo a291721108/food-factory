@@ -17,7 +17,7 @@ final class OrderFulfillment
             && Schema::hasColumns('shipment_item',['shipment_id','order_item_id','piece_count']) ? 'ready' : 'unknown';
     }
 
-    public function inspect(SalesOrder $order): array
+    public function inspect(SalesOrder $order,bool $current=false): array
     {
         $order->loadMissing('items');
         $lines=[]; $ordered=0; $shipped=0; $linked=false;
@@ -34,26 +34,32 @@ final class OrderFulfillment
         if ($mode==='absent' && $order->status!==1 && $order->status!==4) $known=false;
         if ($mode==='ready') {
             $ids=$order->items->modelKeys();
-            $headers=DB::table('shipment')->where('order_id',$order->id)->get(['id','order_id','status','shipment_kind']);
+            $versioned=Schema::hasColumns('shipment',['snapshot_version','total_pieces']);
+            $headerQuery=DB::table('shipment')->where('order_id',$order->id);
+            if($current) $headerQuery->lockForUpdate();
+            $headers=$headerQuery->get($versioned?['id','order_id','status','shipment_kind','snapshot_version','total_pieces']:['id','order_id','status','shipment_kind']);
             $linked=$headers->isNotEmpty();
-            $rows=DB::table('shipment_item as si')->leftJoin('shipment as s','s.id','=','si.shipment_id')
-                ->where(function ($q) use ($order,$ids) {
-                    $q->where('s.order_id',$order->id)->orWhereIn('si.order_item_id',$ids);
-                })->get(['si.shipment_id','si.order_item_id','si.piece_count','s.id as header_id','s.order_id','s.status','s.shipment_kind']);
+            $headerMap=$headers->keyBy('id');
+            $rowQuery=DB::table('shipment_item')->where(function ($q) use ($headers,$ids) {
+                $q->whereIn('shipment_id',$headers->pluck('id')->all())->orWhereIn('order_item_id',$ids);
+            });
+            if($current) $rowQuery->lockForUpdate();
+            $rows=$rowQuery->get(['shipment_id','order_item_id','piece_count']);
             $linked=$linked || $rows->isNotEmpty();
-            $seen=[];
+            $seen=[];$headerTotals=[];
             foreach ($rows as $r) {
                 $seen[$r->shipment_id]=true;
-                if ($r->header_id===null || (string)$r->order_id!==(string)$order->id || !isset($lines[$r->order_item_id]) || (int)$r->shipment_kind!==1 || !in_array((int)$r->status,[1,2],true)) {
+                $headerTotals[$r->shipment_id]=($headerTotals[$r->shipment_id]??0)+(int)$r->piece_count;
+                $h=$headerMap->get($r->shipment_id);
+                if (!$h || !isset($lines[$r->order_item_id]) || ($versioned&&(int)$h->snapshot_version!==1) || (int)$h->shipment_kind!==1 || !in_array((int)$h->status,[1,2],true) || $r->piece_count===null || (int)$r->piece_count<1) {
                     $known=false; continue;
                 }
-                if ((int)$r->status===2) continue;
-                if ($r->piece_count===null || (int)$r->piece_count<1) { $known=false; continue; }
+                if ((int)$h->status===2) continue;
                 $lines[$r->order_item_id]['shipped']+=(int)$r->piece_count;
                 $shipped+=(int)$r->piece_count;
             }
             foreach ($headers as $h) {
-                if (!in_array((int)$h->status,[1,2],true) || ((int)$h->status===1 && ((int)$h->shipment_kind!==1 || !isset($seen[$h->id])))) $known=false;
+                if (($versioned&&((int)$h->snapshot_version!==1||(int)$h->total_pieces!==($headerTotals[$h->id]??0))) || !in_array((int)$h->status,[1,2],true) || (int)$h->shipment_kind!==1 || !isset($seen[$h->id])) $known=false;
             }
         }
         $over=false;
@@ -96,7 +102,7 @@ final class OrderFulfillment
      */
     public function assertAvailable(SalesOrder $lockedOrder,int $itemId,int $pieces): void
     {
-        $p=$this->inspect($lockedOrder);
+        $p=$this->inspect($lockedOrder,true);
         $remaining=$p['lines'][$itemId]['remaining']??null;
         if ($lockedOrder->snapshot_version!==1 || !in_array($lockedOrder->status,[1,2],true) || !$p['known'] || $p['over'] || $p['mismatch'] || $remaining===null || $pieces<1 || $pieces>$remaining) {
             throw ValidationException::withMessages(['shipment'=>'订单明细不可发货，或数量超过待发货块数。请核对订单及有效发货明细。']);

@@ -1,4 +1,4 @@
-第四批交付前验证
-- Node.js --check inbound.js 通过；20项原料计量单位转换、袋/件换算、包材整数、空/零/负值及精度测试通过。
-- 3个Model填充字段均包含于Migration；原V3三个表保持兼容字段，新增无数据库外键；保留第三批所有路由，新增12条业务路由；Blade引用及 @php 块静态检查，PHP标点配对检查（不是PHP lint）通过；只有三个文件与前批重名。
-- PHP、Composer、实际 Laravel/MySQL 环境缺失；未执行 PHP lint、Artisan、事务、附件上传及真实页面测试。Feature用例待独立测试库执行。
+第五批静态检查：
+- Node.js production.js 语法检查及26个原料数量、有效期、推荐分配、包装、损耗率测试通过。
+- PHP标点配对（非PHP lint）、Blade块指令及includes路径、Model和Migration声明字段一致、原有路由保留、新增7条路由、11个重名文件检查通过。
+- PHP、Composer、MySQL/Laravel实际环境和Chromium二进制不可用；未执行PHP lint、Artisan、实际数据库事务、页面、上传、并发或Feature测试。

@@ -1,0 +1,4 @@
+.ship-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) minmax(105px,.55fr) minmax(110px,.65fr);gap:14px;align-items:end}
+.ship-grid .field{min-width:0}.ship-grid select,.ship-grid input{width:100%;min-width:0}
+@media(max-width:1050px){.ship-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.ship-grid{grid-template-columns:1fr}}

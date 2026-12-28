@@ -6,6 +6,8 @@ use App\Http\Controllers\Biscuit\LedgerController;
 use App\Http\Controllers\Biscuit\OrderController;
 use App\Http\Controllers\Biscuit\InboundController;
 use App\Http\Controllers\Biscuit\StockController;
+use App\Http\Controllers\Biscuit\ProductionController;
+use App\Http\Controllers\Biscuit\ShipmentController;
 use App\Http\Controllers\Biscuit\FoundationAuthController;
 use App\Http\Middleware\BiscuitRequireAuth;
 
@@ -50,6 +52,19 @@ Route::prefix('biscuit')->name('biscuit.')->group(function () {
         Route::patch('inbound/{id}/reverse',[InboundController::class,'reverse'])->whereNumber('id')->name('inbound.reverse');
         Route::get('inbound/{id}/photo/{index}',[InboundController::class,'photo'])->whereNumber(['id','index'])->name('inbound.photo');
         Route::get('inbound/{id}/report',[InboundController::class,'report'])->whereNumber('id')->name('inbound.report');
+        Route::get('production',[ProductionController::class,'index'])->name('production.index');
+        Route::get('production/create',[ProductionController::class,'create'])->name('production.create');
+        Route::post('production',[ProductionController::class,'store'])->name('production.store');
+        Route::get('production/{id}',[ProductionController::class,'show'])->whereNumber('id')->name('production.show');
+        Route::get('production/{id}/photo/{group}/{index}',[ProductionController::class,'photo'])->whereNumber(['id','index'])->where('group','[a-z0-9-]+')->name('production.photo');
+        Route::patch('production/{id}/reverse',[ProductionController::class,'reverse'])->whereNumber('id')->name('production.reverse');
+        Route::post('production/{id}/ledger',[ProductionController::class,'linkLedger'])->whereNumber('id')->name('production.ledger');
+        Route::get('shipment',[ShipmentController::class,'index'])->name('shipment.index');
+        Route::get('shipment/create',[ShipmentController::class,'create'])->name('shipment.create');
+        Route::post('shipment',[ShipmentController::class,'store'])->name('shipment.store');
+        Route::get('shipment/{id}',[ShipmentController::class,'show'])->whereNumber('id')->name('shipment.show');
+        Route::patch('shipment/{id}/logistics',[ShipmentController::class,'logistics'])->whereNumber('id')->name('shipment.logistics');
+        Route::patch('shipment/{id}/reverse',[ShipmentController::class,'reverse'])->whereNumber('id')->name('shipment.reverse');
         Route::get('stock',[StockController::class,'index'])->name('stock.index');
         Route::get('stock/logs',[StockController::class,'logs'])->name('stock.logs');
         Route::get('stock/{id}',[StockController::class,'show'])->whereNumber('id')->name('stock.show');

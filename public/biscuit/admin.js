@@ -33,7 +33,7 @@
       if(!result.rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent=result.hint;tr.append(td);body.append(tr);}
       for(const [unit,pieces,weight,price] of result.rows){
         const tr=document.createElement('tr');
-        for(const value of [unit,Number.isInteger(pieces)?pieces:pieces.toFixed(4)+'（参考）',weight.toLocaleString('zh-CN',{maximumFractionDigits:3}),price.toFixed(4)]){
+        for(const value of [unit,Number.isInteger(pieces)?pieces:pieces.toFixed(2)+'（参考）',weight.toFixed(2),price.toFixed(2)]){
           const td=document.createElement('td');td.textContent=value;tr.append(td);
         } body.append(tr);
       }

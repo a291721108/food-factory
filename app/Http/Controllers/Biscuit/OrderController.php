@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Biscuit;
 
 use App\Http\Controllers\Controller;
-use App\Models\Biscuit\{Customer,Product,SalesOrder};
+use App\Models\Biscuit\{Customer,Product,SalesOrder,Shipment};
 use App\Services\Biscuit\{OrderService,OrderFulfillment};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -68,7 +68,8 @@ class OrderController extends Controller
         $order=SalesOrder::with('items')->findOrFail($id);
         $progress=$this->fulfillment->inspect($order);
         $lockReason=$this->fulfillment->lockReason($order,$progress);
-        return view('biscuit.orders.show',compact('order','progress','lockReason'));
+        $shipments=Shipment::where('order_id',$order->id)->where('shipment_kind',1)->orderByDesc('shipped_on')->orderByDesc('id')->get();
+        return view('biscuit.orders.show',compact('order','progress','lockReason','shipments'));
     }
     public function edit(int $id)
     {

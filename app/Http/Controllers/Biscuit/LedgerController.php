@@ -41,11 +41,11 @@ class LedgerController extends Controller
         $summary=[];
         if ($key==='labor') {
             foreach ((clone $query)->selectRaw('record_kind, SUM(person_days) as days, SUM(cost_amount) as cost, COUNT(*) as rows_count')->groupBy('record_kind')->get() as $r)
-                $summary[]=['label'=>$options[$r->record_kind]??'未知类型','value'=>'工数 '.($r->days??'未记录').' 人日 / 费用 '.($r->cost??'未记录').' 元','count'=>$r->rows_count];
+                $summary[]=['label'=>$options[$r->record_kind]??'未知类型','value'=>'工数 '.\App\Support\Biscuit\NumberDisplay::decimal($r->days,'未记录').' 人日 / 费用 '.\App\Support\Biscuit\NumberDisplay::decimal($r->cost,'未记录').' 元','count'=>$r->rows_count];
         }
         if ($key==='invoice') {
             foreach ((clone $query)->where('status',1)->selectRaw('business_type, SUM(amount) as total, COUNT(*) as rows_count')->groupBy('business_type')->get() as $r)
-                $summary[]=['label'=>$options[$r->business_type]??'未知类型','value'=>(string)$r->total.' 元','count'=>$r->rows_count];
+                $summary[]=['label'=>$options[$r->business_type]??'未知类型','value'=>\App\Support\Biscuit\NumberDisplay::decimal($r->total).' 元','count'=>$r->rows_count];
         }
         $records=$query->orderByDesc($config['date'])->orderByDesc('id')->paginate(15)->withQueryString();
         return view('biscuit.ledger.index',$ctx+compact('records','filters','summary','options'));
