@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict');
+const {calculate,format}=require('../../public/biscuit/inbound.js');
+let passed=0;
+function check(name,fn){fn();passed++;console.log('PASS '+name)}
+check('150斤面粉等于75000克',()=>assert.equal(format(calculate(1,'斤','150').actual),'75000.000'));
+check('3袋 每袋25000克',()=>assert.equal(format(calculate(1,'袋','3','25000').actual),'75000.000'));
+check('1.5千克',()=>assert.equal(format(calculate(1,'千克','1.5').actual),'1500.000'));
+check('0.001斤',()=>assert.equal(format(calculate(1,'斤','0.001').actual),'0.500'));
+check('直接克小数',()=>assert.equal(format(calculate(1,'克','1.234').actual),'1.234'));
+check('包装袋1000个',()=>assert.equal(format(calculate(2,'个','1000').actual),'1000.000'));
+check('包材3箱，每箱100个',()=>assert.equal(format(calculate(2,'箱','3','100').actual),'300.000'));
+check('包材2件每件500个',()=>assert.equal(format(calculate(2,'件','2','500').actual),'1000.000'));
+check('两种单位不混',()=>assert.throws(()=>calculate(2,'斤','150')));
+check('原料不能按个入库',()=>assert.throws(()=>calculate(1,'个','150')));
+check('包材不能出现零点五个',()=>assert.throws(()=>calculate(2,'个','1.5')));
+check('包装换算不能出现小数个',()=>assert.throws(()=>calculate(2,'箱','2','1.5')));
+check('袋数必须整数',()=>assert.throws(()=>calculate(1,'袋','1.5','100')));
+check('袋数必须确认净重',()=>assert.throws(()=>calculate(1,'袋','1','')));
+check('零数量拒绝',()=>assert.throws(()=>calculate(1,'克','0')));
+check('负数拒绝',()=>assert.throws(()=>calculate(1,'斤','-2')));
+check('科学计数拒绝',()=>assert.throws(()=>calculate(1,'克','1e3')));
+check('四位小数拒绝',()=>assert.throws(()=>calculate(1,'克','1.0001')));
+check('超出数量上限拒绝',()=>assert.throws(()=>calculate(1,'克','1000001')));
+check('大数量精确计算',()=>assert.equal(format(calculate(1,'袋','1000000','999999.999').actual),'999999999000.000'));
+console.log(passed+' inbound math cases passed');

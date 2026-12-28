@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Biscuit\FoundationController;
 use App\Http\Controllers\Biscuit\LedgerController;
 use App\Http\Controllers\Biscuit\OrderController;
+use App\Http\Controllers\Biscuit\InboundController;
+use App\Http\Controllers\Biscuit\StockController;
 use App\Http\Controllers\Biscuit\FoundationAuthController;
 use App\Http\Middleware\BiscuitRequireAuth;
 
@@ -41,6 +43,18 @@ Route::prefix('biscuit')->name('biscuit.')->group(function () {
         Route::get('order/{id}/edit',[OrderController::class,'edit'])->whereNumber('id')->name('order.edit');
         Route::put('order/{id}',[OrderController::class,'update'])->whereNumber('id')->name('order.update');
         Route::patch('order/{id}/cancel',[OrderController::class,'cancel'])->whereNumber('id')->name('order.cancel');
+        Route::get('inbound',[InboundController::class,'index'])->name('inbound.index');
+        Route::get('inbound/create',[InboundController::class,'create'])->name('inbound.create');
+        Route::post('inbound',[InboundController::class,'store'])->name('inbound.store');
+        Route::get('inbound/{id}',[InboundController::class,'show'])->whereNumber('id')->name('inbound.show');
+        Route::patch('inbound/{id}/reverse',[InboundController::class,'reverse'])->whereNumber('id')->name('inbound.reverse');
+        Route::get('inbound/{id}/photo/{index}',[InboundController::class,'photo'])->whereNumber(['id','index'])->name('inbound.photo');
+        Route::get('inbound/{id}/report',[InboundController::class,'report'])->whereNumber('id')->name('inbound.report');
+        Route::get('stock',[StockController::class,'index'])->name('stock.index');
+        Route::get('stock/logs',[StockController::class,'logs'])->name('stock.logs');
+        Route::get('stock/{id}',[StockController::class,'show'])->whereNumber('id')->name('stock.show');
+        Route::post('stock/{id}/adjust',[StockController::class,'adjust'])->whereNumber('id')->name('stock.adjust');
+        Route::patch('stock/{id}/quality',[StockController::class,'quality'])->whereNumber('id')->name('stock.quality');
         Route::get('product/{id}/image',[FoundationController::class,'image'])->whereNumber('id')->name('product.image');
     });
 });

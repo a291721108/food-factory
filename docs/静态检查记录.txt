@@ -1,6 +1,4 @@
-第三批源码交付校验
-- Node.js orders.js 语法检查通过；22项定点计算、价格、单位、整块、精度和金额上限测试通过。
-- 静态检查：2个Model fillable字段存在于Migration；无新增数据库外键；保留第二批全部路由，新增7个订单路由；Blade引用/标准@php块匹配，只有4个文件与前两批重名。
-- PHP/Composer/完整Laravel/MySQL 不在当前执行环境，未运行PHP lint、Artisan或Feature测试。
-- Chromium DOM 验证尝试启动失败：实际浏览器二进制缺失。包内保留可选DOM测试源码，待有本地Playwright/Chromium环境时运行。
-- 页面实际操作、旧库兼容性、并发请求和未来实际发货扣库存必须在隔离Laravel/MySQL环境验收。
+第四批交付前验证
+- Node.js --check inbound.js 通过；20项原料计量单位转换、袋/件换算、包材整数、空/零/负值及精度测试通过。
+- 3个Model填充字段均包含于Migration；原V3三个表保持兼容字段，新增无数据库外键；保留第三批所有路由，新增12条业务路由；Blade引用及 @php 块静态检查，PHP标点配对检查（不是PHP lint）通过；只有三个文件与前批重名。
+- PHP、Composer、实际 Laravel/MySQL 环境缺失；未执行 PHP lint、Artisan、事务、附件上传及真实页面测试。Feature用例待独立测试库执行。

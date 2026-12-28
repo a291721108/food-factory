@@ -1,26 +1,24 @@
 @extends('biscuit.layout')
+@section('title','原料及包材到货')
 @section('content')
-<div class="page-head"><div><h1>原料入库记录</h1><p>按物料明细展示 Excel 九列，实物库存与原始库存快照分开核对。</p></div><a class="btn primary" href="{{ route('biscuit.inbound.create') }}">＋ 新增入库记录</a></div>
-<div class="card">
-<form class="toolbar" method="get" action="{{ route('biscuit.inbound.index') }}">
-<input name="q" class="filter search" value="{{ request('q') }}" placeholder="品类、供货商、批号、厂家">
-<input class="filter" type="date" name="from" aria-label="开始日期" value="{{ request('from') }}">
-<input class="filter" type="date" name="to" aria-label="结束日期" value="{{ request('to') }}">
-<select class="filter" name="mode" aria-label="登记方式"><option value="">全部登记方式</option><option value="1" @selected(request('mode')==='1')>正式入库</option><option value="0" @selected(request('mode')==='0')>历史台账</option></select>
-<button class="btn primary">查询</button><a class="btn secondary" href="{{ route('biscuit.inbound.index') }}">重置</a>
+<div class="page-head"><div><h1>原料及包材到货</h1><p class="muted">按实际收货登记，多物料、多来源批次可在同一单录入。</p></div><a class="btn primary" href="{{ route('biscuit.inbound.create') }}">新增到货</a></div>
+<section class="panel">
+<form method="get" class="filter stock-filter">
+<label>关键词<input name="q" value="{{ $filters['q']??'' }}" placeholder="到货单、物料、厂家、批号"></label>
+<label>开始日期<input name="from" type="date" value="{{ $filters['from']??'' }}"></label>
+<label>结束日期<input name="to" type="date" value="{{ $filters['to']??'' }}"></label>
+<label>来源<select name="source"><option value="">全部</option>@foreach(\App\Models\Biscuit\MaterialInbound::SOURCE as $v=>$label)<option value="{{ $v }}" @selected((string)($filters['source']??'')===(string)$v)>{{ $label }}</option>@endforeach</select></label>
+<button type="submit" class="btn primary">查询</button><a class="btn" href="{{ route('biscuit.inbound.index') }}">重置</a>
 </form>
-<div class="table-scroll"><table class="table excel-ledger-table"><thead><tr><th>进货日期</th><th>品类</th><th>批次/日期</th><th>数量</th><th>供应商</th><th>生产厂家</th><th>保质期</th><th>库存（原文）</th><th>检验报告</th><th>系统余额</th><th>状态 / 操作</th></tr></thead><tbody>
-@forelse($lines as $line)
-<tr>
-<td>{{ $line->inbound_date?->format('Y-m-d') }}</td><td>{{ $line->material_name_raw ?? $line->material?->name ?? '#'.$line->material_id }} @if($line->material_name_raw && $line->material_name_raw!==$line->material?->name)<small class="muted">档案：{{ $line->material?->name }}</small>@endif</td>
-<td class="ledger-text">{{ $line->batch_raw ?? $line->supplier_batch_no ?? $line->manufactured_on?->format('Y-m-d') ?? '—' }}@if($line->batch_raw && $line->supplier_batch_no)<small class="muted">核实批号：{{ $line->supplier_batch_no }}</small>@endif @if($line->manufactured_on && ($line->batch_raw || $line->supplier_batch_no))<small class="muted">生产日期：{{ $line->manufactured_on->format('Y-m-d') }}</small>@endif</td>
-<td>{{ $line->quantity_raw ?? ($line->input_qty !== null ? $line->input_qty.' '.($line->input_unit??'') : '—') }}</td>
-<td>{{ $line->supplier_name ?? '—' }}</td><td>{{ $line->manufacturer_name ?? '—' }}</td><td>{{ $line->shelf_life_text ?? '—' }}</td>
-<td>{{ $line->stock_snapshot_text ?? '—' }}</td><td class="ledger-text">{{ $line->report_text ?? $line->report_no ?? $line->quality_note ?? '—' }}</td>
-<td>{{ $line->stock ? $line->stock->remain_qty.' '.$line->stock->base_unit : '未生成库存' }}</td>
-<td><span class="badge {{ $line->status===1 && $line->posted_stock===1?'green':'gray' }}">{{ $line->status!==1?'已作废/冲销':($line->posted_stock===1?'正式入库':'历史台账') }}</span><br><a class="text-link" href="{{ route('biscuit.inbound.show',$line->receipt_no) }}">详情</a></td>
-</tr>
-@empty<tr><td colspan="11" class="business-empty">暂无原料入库记录。</td></tr>@endforelse
-</tbody></table></div>@include('biscuit.partials.pager',['paginator'=>$lines])
-</div>
+<div class="table-wrap"><table>
+<thead><tr><th>到货单号</th><th>到货日期</th><th>来源</th><th>明细行数</th><th>采购总金额（元）</th><th>订单关联</th><th>状态</th><th>操作</th></tr></thead>
+<tbody>
+@forelse($groups as $g)
+<tr><td><a class="mono" href="{{ route('biscuit.inbound.show',$g->first_id) }}">{{ $g->receipt_no }}</a></td><td>{{ $g->arrival }}</td><td>{{ \App\Models\Biscuit\MaterialInbound::SOURCE[$g->source_kind]??'未知' }}</td><td>{{ $g->line_count }}</td><td>{{ $g->receipt_cost??'未记录' }}</td><td>@if($g->linked_order)<a href="{{ route('biscuit.order.show',$g->linked_order) }}">订单 #{{ $g->linked_order }}</a>@else — @endif</td><td>{{ $g->min_status!=$g->max_status?'历史状态混合':($g->min_status==1?'已入库':($g->min_status==2?'已冲销':'未知')) }}</td><td><a href="{{ route('biscuit.inbound.show',$g->first_id) }}">详情</a></td></tr>
+@empty
+<tr><td class="empty" colspan="8">暂无到货记录</td></tr>
+@endforelse
+</tbody></table></div>
+<div class="pagination"><span>共 {{ $groups->total() }} 单 · 第 {{ $groups->currentPage() }} / {{ $groups->lastPage() }} 页</span><div>@if($groups->previousPageUrl())<a class="btn" href="{{ $groups->previousPageUrl() }}">上一页</a>@endif @if($groups->nextPageUrl())<a class="btn" href="{{ $groups->nextPageUrl() }}">下一页</a>@endif</div></div>
+</section>
 @endsection

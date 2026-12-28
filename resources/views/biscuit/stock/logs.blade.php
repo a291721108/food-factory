@@ -1,7 +1,16 @@
 @extends('biscuit.layout')
+@section('title','库存流水')
 @section('content')
-<div class="page-head"><div><h1>库存流水</h1><p>记录真实业务引起的库存变化；原始流水不可修改。</p></div><a class="btn secondary" href="{{ route('biscuit.stock.index') }}">返回库存</a></div>
-<div class="card"><form class="toolbar" method="get">@if(request('stock_id'))<input type="hidden" name="stock_id" value="{{ request('stock_id') }}">@endif<input name="q" class="filter search" value="{{ request('q') }}" placeholder="业务流水键或库存批次"><button class="btn primary">查询</button><a class="btn secondary" href="{{ route('biscuit.stock.logs') }}">全部流水</a></form>
-<div class="table-scroll"><table class="table"><thead><tr><th>业务日期</th><th>库存批次</th><th>业务</th><th>变更前</th><th>变更数量</th><th>变更后</th><th>凭证</th></tr></thead><tbody>
-@forelse($logs as $log)<tr><td>{{ $log->business_date?->format('Y-m-d') }}</td><td>{{ $log->stock?->lot_no }}</td><td>{{ $log->biz_type==='INBOUND'?'原料到货':($log->biz_type==='REVERSE'?'冲销':$log->biz_type) }}</td><td>{{ $log->before_qty }} {{ $log->stock?->base_unit }}</td><td>{{ $log->change_qty }}</td><td>{{ $log->after_qty }}</td><td>{{ $log->op_key }}<div class="row-sub">{{ $log->remark }}</div></td></tr>@empty<tr><td colspan="7" class="business-empty">暂无库存流水。</td></tr>@endforelse</tbody></table></div>@include('biscuit.partials.pager',['paginator'=>$logs])</div>
+<div class="page-head"><div><a class="back" href="{{ route('biscuit.stock.index') }}">← 返回库存</a><h1>库存流水</h1><p class="muted">查询每一次实际增减、前后余额或质量核验状态，流水不可直接更改。</p></div></div>
+<section class="panel">
+<form method="get" class="filter stock-filter">
+<label>关键词<input name="q" value="{{ $filters['q']??'' }}" placeholder="物料、库存批号、操作标识"></label>
+<label>开始日期<input type="date" name="from" value="{{ $filters['from']??'' }}"></label>
+<label>结束日期<input type="date" name="to" value="{{ $filters['to']??'' }}"></label>
+<label>业务类型<select name="biz"><option value="">全部</option>@foreach(['INBOUND','ADJUST','QUALITY','REVERSE','INPUT','OUTPUT','SHIPMENT'] as $v)<option value="{{ $v }}" @selected(($filters['biz']??'')===$v)>{{ \App\Models\Biscuit\StockLog::TYPES[$v] }}</option>@endforeach</select></label>
+@if(isset($filters['stock_id']))<input type="hidden" name="stock_id" value="{{ $filters['stock_id'] }}">@endif
+<button type="submit" class="btn primary">查询</button><a class="btn" href="{{ route('biscuit.stock.logs') }}">重置</a>
+</form>
+@include('biscuit.stock.logrows')
+</section>
 @endsection
