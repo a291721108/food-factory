@@ -17,7 +17,7 @@
 <label class="field">实际到货日期 <span class="required">*</span><input type="date" name="inbound_date" required value="{{ $safe('inbound_date',now()->toDateString()) }}"></label>
 <label class="field">来源类别 <span class="required">*</span><select name="source_type" required>@foreach(\App\Models\Biscuit\MaterialInbound::SOURCE as $v=>$label)<option value="{{ $v }}" @selected((string)$safe('source_type',1)===(string)$v)>{{ $label }}</option>@endforeach</select></label>
 <label class="field">关联大客户订单（可选）<select name="order_id"><option value="">不关联</option>@foreach($orders as $o)<option value="{{ $o->id }}" @selected((string)$safe('order_id')===(string)$o->id)>{{ $o->customer_name }} · {{ $o->order_no }}</option>@endforeach</select><small class="muted">仅标注采购需求，不限制实际原料后续领用去向。</small></label>
-<label class="field">整单采购金额（元，可留空）<input name="receipt_total_cost" inputmode="decimal" maxlength="17" value="{{ $safe('receipt_total_cost') }}"></label>
+<label class="field">整单采购金额（元，可留空）<input name="receipt_total_cost" inputmode="decimal" maxlength="17" value="{{ \App\Support\Biscuit\NumberDisplay::input($safe('receipt_total_cost')) }}"></label>
 <label class="field span-all">整单备注<textarea name="receipt_remark" maxlength="500" rows="2">{{ $safe('receipt_remark') }}</textarea><small class="muted">期初库存请记录实际清点、来源核实依据。</small></label>
 </div>
 </section>

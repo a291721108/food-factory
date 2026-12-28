@@ -38,7 +38,7 @@
                 const remove=row.querySelector('[data-remove]');
                 if(remove) remove.disabled=section.dataset.repeater==='meters' && children.length<=1;
                 const preview=row.querySelector('[data-difference]');
-                if(preview) preview.textContent=difference(row.querySelector('[data-start]').value,row.querySelector('[data-end]').value,row.querySelector('[data-comparable]').value==='1') ?? '—（不可计算）';
+                if(preview) {const value=difference(row.querySelector('[data-start]').value,row.querySelector('[data-end]').value,row.querySelector('[data-comparable]').value==='1');preview.textContent=globalThis.BiscuitNumber.decimal(value,'—（不可计算）');}
             });
         }
         if(add) add.addEventListener('click',()=>{

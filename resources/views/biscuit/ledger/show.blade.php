@@ -33,7 +33,7 @@
         <h2>温区温度（℃）</h2>
         <div class="table-wrap"><table><thead><tr><th>温区</th><th>上火</th><th>下火</th></tr></thead><tbody>
         @forelse($catalog::zones($record) as $z)
-            <tr><td>{{ $z['name']??'—' }}</td><td>{{ $z['upper_c']??'—' }}</td><td>{{ $z['lower_c']??'—' }}</td></tr>
+            <tr><td>{{ $z['name']??'—' }}</td><td>{{ \App\Support\Biscuit\NumberDisplay::decimal($z['upper_c']??null) }}</td><td>{{ \App\Support\Biscuit\NumberDisplay::decimal($z['lower_c']??null) }}</td></tr>
         @empty <tr><td colspan="3">未记录</td></tr> @endforelse
         </tbody></table></div>
     @endif
@@ -43,7 +43,7 @@
             <div><dt>{{ $labels[$col] }}</dt><dd>{{ $catalog::display($record,$config,$col) }}</dd></div>
         @endforeach
         <div><dt>是否确认可比较</dt><dd>{{ $record->comparable===1?'是':'否 / 未确认' }}</dd></div>
-        @if($record->used_kwh!==null)<div><dt>历史记录电量（未重新核验）</dt><dd>{{ $record->used_kwh }} kWh</dd></div>@endif
+        @if($record->used_kwh!==null)<div><dt>历史记录电量（未重新核验）</dt><dd>{{ \App\Support\Biscuit\NumberDisplay::decimal($record->used_kwh) }} kWh</dd></div>@endif
         </dl><p class="muted">表显差值不是已核实的实际耗电量。无差值时保留原读数。</p>
     @endif
     <div class="metadata muted">录入时间：{{ $record->created_at??'—' }} · 最后修改：{{ $record->updated_at??'—' }} · 录入人ID：{{ $record->operator_id??'—' }} · 最后操作人ID：{{ $record->updated_by??'—' }}</div>

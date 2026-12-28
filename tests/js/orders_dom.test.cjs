@@ -10,7 +10,7 @@ const make=(products,snapshots,rows)=>`<!doctype html><meta charset="utf-8"><for
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  const page=await browser.newPage();const errors=[];page.on('pageerror',err=>errors.push(err.message));
- const load=async(products,snapshots,rows)=>{await page.setContent(make(products,snapshots,rows));await page.addScriptTag({path:path.join(base,'public/biscuit/orders.js')});};
+ const load=async(products,snapshots,rows)=>{await page.setContent(make(products,snapshots,rows));const local=path.join(base,'public/biscuit/number-display.js');await page.addScriptTag({path:fs.existsSync(local)?local:path.join(base,'../phase5_production/public/biscuit/number-display.js')});await page.addScriptTag({path:path.join(base,'public/biscuit/orders.js')});};
  const row=i=>page.locator('[data-line]').nth(i);
  await load({'7':p},{},[{}]);
  await page.locator('[data-customer]').selectOption('1');
@@ -18,7 +18,7 @@ const make=(products,snapshots,rows)=>`<!doctype html><meta charset="utf-8"><for
  assert.equal(await page.locator('[name=customer_phone]').inputValue(),'12345');
  assert.equal(await page.locator('[name=customer_address]').inputValue(),'测试地址');
  await row(0).locator('[data-product]').selectOption('7');await row(0).locator('[data-unit]').selectOption('斤');
- assert.equal(await row(0).locator('[data-price]').inputValue(),'25.0000');
+ assert.equal(await row(0).locator('[data-price]').inputValue(),'25.00');
  await row(0).locator('[data-qty]').fill('100');await row(0).locator('[data-price]').fill('20');
  assert.equal(await page.locator('[data-total-pieces]').textContent(),'500');
  assert.equal(await page.locator('[data-total-amount]').textContent(),'2000.00');
@@ -32,11 +32,11 @@ const make=(products,snapshots,rows)=>`<!doctype html><meta charset="utf-8"><for
  await row(1).locator('[data-remove-line]').click();
  assert.equal(await page.locator('[data-total-amount]').textContent(),'2000.00');
  await load({'7':{...p,piece_price_snapshot:'9.0000'}},{'12':p},[{id:'12',product_id:'7',sale_unit:'斤',quantity:'100',unit_price:'20.0000'}]);
- assert.equal(await row(0).locator('[data-reference]').textContent(),'25.0000');
- assert.equal(await row(0).locator('[data-price]').inputValue(),'20.0000');
+ assert.equal(await row(0).locator('[data-reference]').textContent(),'25.00');
+ assert.equal(await row(0).locator('[data-price]').inputValue(),'20.00');
  assert.equal(await page.locator('[data-total-amount]').textContent(),'2000.00');
  await row(0).locator('[data-unit]').selectOption('箱');
- assert.equal(await row(0).locator('[data-price]').inputValue(),'300.0000');
+ assert.equal(await row(0).locator('[data-price]').inputValue(),'300.00');
  assert.equal(await row(0).locator('[data-line-id]').inputValue(),'12');
  assert.deepEqual(errors,[]);
  await browser.close();

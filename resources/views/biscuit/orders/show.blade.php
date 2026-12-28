@@ -8,7 +8,7 @@
 @if($lockReason)<div class="alert warning">{{ $lockReason }}</div>@endif
 @if($progress['mismatch']||$progress['over'])<div class="alert warning">有效发货明细与单据状态不一致或数量超出，请先核验，不可继续发货。</div>@endif
 <section class="order-totals order-detail-totals">
-    <div><small>订单金额（元）</small><strong>{{ $order->total_amount }}</strong></div>
+    <div><small>订单金额（元）</small><strong>{{ \App\Support\Biscuit\NumberDisplay::decimal($order->total_amount) }}</strong></div>
     <div><small>订购块数</small><strong>{{ $progress['ordered']??'待核验' }}</strong></div>
     <div><small>已发货块数</small><strong>{{ $progress['shipped']??'待核验' }}</strong></div>
     <div><small>待发货块数</small><strong>{{ $order->status===4?'—（已取消）':($progress['remaining']??'待核验') }}</strong></div>
@@ -39,11 +39,11 @@
             @endphp
             <tr>
                 <td class="order-wrap"><strong>{{ $item->product_name??('历史SKU #'.$item->product_id) }}</strong><small>{{ $item->sku_code??'未知编码' }} · 配方 {{ $item->recipe_code??'未知' }} · {{ $item->flavor??'未知口味' }}</small>
-                    @if($item->piece_weight_g!==null)<small>{{ $item->piece_weight_g }}g/块 @if($item->pieces_per_box) · {{ $item->pieces_per_box }}块/盒 @endif @if($item->pieces_per_carton) · {{ $item->pieces_per_carton }}块/箱 @endif</small>@endif
+                    @if($item->piece_weight_g!==null)<small>{{ \App\Support\Biscuit\NumberDisplay::decimal($item->piece_weight_g) }}g/块 @if($item->pieces_per_box) · {{ $item->pieces_per_box }}块/盒 @endif @if($item->pieces_per_carton) · {{ $item->pieces_per_carton }}块/箱 @endif</small>@endif
                 </td>
-                <td>{{ $item->quantity }} {{ $item->sale_unit }}</td>
-                <td>{{ $item->reference_unit_price??'待核验' }}</td><td>{{ $item->unit_price }}</td>
-                <td>{{ $item->piece_count??'待核验' }}</td><td>{{ $item->weight_g??'待核验' }}</td><td>{{ $item->amount }}</td>
+                <td>{{ \App\Support\Biscuit\NumberDisplay::quantity($item->quantity,$item->sale_unit) }} {{ $item->sale_unit }}</td>
+                <td>{{ \App\Support\Biscuit\NumberDisplay::decimal($item->reference_unit_price,'待核验') }}</td><td>{{ \App\Support\Biscuit\NumberDisplay::decimal($item->unit_price) }}</td>
+                <td>{{ $item->piece_count??'待核验' }}</td><td>{{ \App\Support\Biscuit\NumberDisplay::decimal($item->weight_g,'待核验') }}</td><td>{{ \App\Support\Biscuit\NumberDisplay::decimal($item->amount) }}</td>
                 <td>{{ $p['shipped']??'待核验' }} / {{ $order->status===4?'—':($p['remaining']??'待核验') }}</td>
             </tr>
         @empty

@@ -18,6 +18,7 @@ $action=$record?route('biscuit.ledger.'.$key.'.update',$record->id):route('biscu
             $required=str_starts_with($f['rules'],'required');
             $v=old($name,$record?$catalog::value($record,$name):($f['default']??null));
             $v=is_scalar($v)?$v:null;
+            if ($f['type']==='number') $v=\App\Support\Biscuit\NumberDisplay::input($v);
             @endphp
             <div @class(['field','span-all'=>in_array($f['type'],['textarea','file'],true)])>
                 <label for="{{ $name }}">{{ $f['label'] }} @if($required)<span class="required">*</span>@endif</label>

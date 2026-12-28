@@ -1,7 +1,7 @@
 <?php
 namespace App\Services\Biscuit;
 
-use App\Models\Biscuit\{StockBatch,StockLog,MaterialInbound};
+use App\Models\Biscuit\{StockBatch,StockLog,MaterialInbound,ProductionBatch};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,32 +14,44 @@ final class StockService
 
     public static function usable(StockBatch $s,string $date): bool
     {
-        if ($s->snapshot_version!==1 || $s->source_type!==1 || $s->status!==1 || $s->quality_status!==1 ||
+        if ($s->snapshot_version!==1 || $s->status!==1 || $s->quality_status!==1 ||
             $s->stocked_date>$date || StockMath::scaled((string)$s->remain_qty,true)<=0) return false;
-        if ($s->type===1 && ($s->base_unit!=='g'||!$s->produced_on||!$s->expires_on)) return false;
-        if ($s->type===4 && $s->base_unit!=='pcs') return false;
-        if (!in_array($s->type,[1,4],true)) return false;
         if (($s->produced_on&&$s->produced_on>$date)||($s->expires_on&&$s->expires_on<$date)) return false;
-        return true;
+        if ($s->type===3) {
+            return $s->source_type===2&&$s->base_unit==='pcs'&&$s->produced_on&&$s->expires_on&&
+                StockMath::scaled($s->remain_qty)===$s->remain_piece_count*1000&&
+                self::finishedQualityClear($s);
+        }
+        if ($s->source_type!==1) return false;
+        if ($s->type===1) return $s->base_unit==='g'&&$s->produced_on&&$s->expires_on;
+        return $s->type===4&&$s->base_unit==='pcs';
     }
 
-    // Same predicate as usable(), for inventory summaries and FEFO choices.
+    public static function finishedQualityClear(StockBatch $s): bool
+    {
+        return $s->production()->where('snapshot_version',1)->where('status',1)->where('product_id',$s->product_id)->where('packed_pieces',$s->in_piece_count)
+            ->whereDoesntHave('inspections',fn($q)=>$q->where(fn($x)=>$x->whereNull('result')->orWhere('result','<>',1)))->exists();
+    }
+
     public static function usableQuery($query,string $date)
     {
-        return $query->where('snapshot_version',1)->where('source_type',1)->where('status',1)->where('quality_status',1)
+        return $query->where('snapshot_version',1)->where('status',1)->where('quality_status',1)
             ->where('remain_qty','>',0)->where('stocked_date','<=',$date)
             ->where(fn($q)=>$q->whereNull('produced_on')->orWhere('produced_on','<=',$date))
             ->where(fn($q)=>$q->whereNull('expires_on')->orWhere('expires_on','>=',$date))
             ->where(function($q) {
-                $q->where(fn($x)=>$x->where('type',1)->where('base_unit','g')->whereNotNull('produced_on')->whereNotNull('expires_on'))
-                    ->orWhere(fn($x)=>$x->where('type',4)->where('base_unit','pcs'));
+                $q->where(fn($x)=>$x->where('source_type',1)->where('type',1)->where('base_unit','g')->whereNotNull('produced_on')->whereNotNull('expires_on'))
+                    ->orWhere(fn($x)=>$x->where('source_type',1)->where('type',4)->where('base_unit','pcs'))
+                    ->orWhere(fn($x)=>$x->where('source_type',2)->where('type',3)->where('base_unit','pcs')->whereNotNull('produced_on')->whereNotNull('expires_on')
+                        ->whereColumn('remain_qty','remain_piece_count')->whereHas('production',fn($p)=>$p->where('production_batch.snapshot_version',1)->where('production_batch.status',1)->whereColumn('production_batch.product_id','stock_batch.product_id')->whereColumn('production_batch.packed_pieces','stock_batch.in_piece_count')
+                            ->whereDoesntHave('inspections',fn($i)=>$i->where(fn($j)=>$j->whereNull('result')->orWhere('result','<>',1)))));
             });
     }
 
     public function recommendMaterial(int $materialId,string $date)
     {
         // No automatic reservation or FIFO deduction. Caller must verify actual selection and lock.
-        return self::usableQuery(StockBatch::where('material_id',$materialId),$date)
+        return self::usableQuery(StockBatch::where('material_id',$materialId)->where('source_type',1)->whereIn('type',[1,4]),$date)
             ->orderByRaw('CASE WHEN expires_on IS NULL THEN 1 ELSE 0 END')->orderBy('expires_on')
             ->orderBy('stocked_date')->orderBy('id');
     }
@@ -47,16 +59,18 @@ final class StockService
     public static function state(StockBatch $s,string $today): string
     {
         if ($s->status===2) return '已冲销';
-        if ($s->snapshot_version!==1||$s->source_type!==1||!in_array($s->type,[1,4],true)) return '历史待核验';
+        if ($s->snapshot_version!==1||!(($s->source_type===1&&in_array($s->type,[1,4],true))||($s->source_type===2&&$s->type===3))) return '历史待核验';
         if (StockMath::scaled((string)$s->remain_qty,true)<=0) return '已用尽';
         if ($s->expires_on&&$s->expires_on<$today) return '已过期';
         if (self::usable($s,$today)) return '可用';
+        if ($s->type===3&&!self::finishedQualityClear($s)) return '成品质检待核验/隔离';
         return $s->quality_status===2?'不可用':'待核验/隔离';
     }
 
     public static function canApprove(StockBatch $s,string $date): bool
     {
-        if ($s->type===1 && (!$s->produced_on||!$s->expires_on)) return false;
+        if (in_array($s->type,[1,3],true) && (!$s->produced_on||!$s->expires_on)) return false;
+        if ($s->type===3&&!self::finishedQualityClear($s)) return false;
         return $s->stocked_date<=$date && (!$s->produced_on||$s->produced_on<=$date) &&
             (!$s->expires_on||$s->expires_on>=$date) &&
             (!$s->produced_on||!$s->expires_on||$s->expires_on>=$s->produced_on);
@@ -80,7 +94,7 @@ final class StockService
     /**
      * Material stock primitive. Use only inside the same transaction after locking the batch row.
      * Phase 5 must group actual usage by stock batch and use INPUT with a stable operation key.
-     * Finished-product operations are deliberately not implemented until phase 5.
+     * Finished-product operations use applyFinishedLocked, never this material path.
      */
     public function applyLocked(StockBatch $s,int $delta,string $key,string $biz,?int $bizId,string $date,string $actor,?string $remark=null,?array $metadata=null): StockLog
     {
@@ -92,9 +106,16 @@ final class StockService
         }
         if ($s->snapshot_version!==1 || $s->status!==1 || $s->source_type!==1 || !in_array($s->type,[1,4],true) ||
             ($s->type===1&&$s->base_unit!=='g')||($s->type===4&&$s->base_unit!=='pcs')) self::reject('该批次未核验、已冲销或不是本阶段支持的原料/包材。');
-        if (!in_array($biz,['INBOUND','INPUT','ADJUST','REVERSE','QUALITY'],true)||
-            ($biz==='INPUT'&&$delta>=0)||($biz==='INBOUND'&&$delta<=0)||($biz==='REVERSE'&&$delta>=0)||($biz==='QUALITY'&&$delta!==0)||($biz==='ADJUST'&&$delta===0)) self::reject('库存操作类型或数量方向不合法。');
+        if (!in_array($biz,['INBOUND','INPUT','ADJUST','REVERSE','QUALITY','PROD_RESTORE'],true)||
+            ($biz==='PROD_RESTORE'&&$delta<=0)||($biz==='INPUT'&&$delta>=0)||($biz==='INBOUND'&&$delta<=0)||($biz==='REVERSE'&&$delta>=0)||($biz==='QUALITY'&&$delta!==0)||($biz==='ADJUST'&&$delta===0)) self::reject('库存操作类型或数量方向不合法。');
         if ($date<$s->stocked_date || $date>now()->toDateString()) self::reject('业务日期不能早于入库日或晚于今天。');
+        if ($biz==='PROD_RESTORE') {
+            $original=StockLog::where('op_key','PROD:'.$bizId.':INPUT:'.$s->id)->first();
+            if (!$original||$original->biz_type!=='INPUT'||(int)$original->stock_id!==(int)$s->id||
+                (int)$original->biz_id!==(int)$bizId||StockMath::scaled($original->change_qty,true)!==-$delta||
+                !ProductionBatch::whereKey($bizId)->where('snapshot_version',1)->where('status',1)->exists())
+                self::reject('仅可按已确认的原生产领用流水恢复真实同源库存。');
+        }
         if ($biz==='INPUT'&&!self::usable($s,$date)) self::reject('原料批次过期、隔离、未核验或无可用库存。');
         if ($s->base_unit==='pcs'&&$delta%1000!==0) self::reject('包材库存必须为整数个。');
         $before=StockMath::scaled((string)$s->remain_qty,true);
@@ -112,6 +133,53 @@ final class StockService
             'change_piece_count'=>0,'before_piece_count'=>0,'after_piece_count'=>0,
             'business_date'=>$date,'remark'=>$remark,'operator_id'=>ctype_digit($actor)?$actor:null,
             'actor_key'=>$actor,'metadata'=>$metadata,'created_at'=>now(),
+        ]);
+    }
+
+    /** A posted, physically packaged batch creates exactly one finished lot. */
+    public function createForProduction(ProductionBatch $p,string $actor): StockBatch
+    {
+        if (DB::transactionLevel()<1) throw new \LogicException('Production stock requires a transaction.');
+        if ($p->status!==1||$p->snapshot_version!==1||$p->packed_pieces<1||empty($p->expires_on)||!($p->process_data['released']??false)) self::reject('成品未完成放行或包装，不能入库。');
+        $s=StockBatch::create([
+            'lot_no'=>'FG-'.$p->batch_no,'type'=>3,'source_type'=>2,'source_id'=>$p->id,'product_id'=>$p->product_id,
+            'produced_on'=>$p->produced_on,'expires_on'=>$p->expires_on,'base_unit'=>'pcs','in_qty'=>StockMath::format($p->packed_pieces*1000),'remain_qty'=>'0.000',
+            'in_piece_count'=>$p->packed_pieces,'remain_piece_count'=>0,'packed_box_count'=>$p->loose_boxes,'packed_carton_count'=>$p->carton_count,
+            'quality_status'=>1,'status'=>1,'stocked_date'=>$p->stocked_on,'item_code'=>$p->sku_code,'item_name'=>$p->product_name,
+            'snapshot_version'=>1,'created_by'=>$actor,'updated_by'=>$actor,
+        ]);
+        $this->applyFinishedLocked($s,$p->packed_pieces,'PROD:'.$p->id.':OUTPUT','OUTPUT',$p->id,$p->stocked_on,$actor,'实际合格包装成品入库');
+        return $s;
+    }
+
+    /** Phase 5: output, record correction, quality only. Phase 6 must extend this for actual shipments. */
+    public function applyFinishedLocked(StockBatch $s,int $pieces,string $key,string $biz,?int $bizId,string $date,string $actor,?string $remark=null,?array $metadata=null): StockLog
+    {
+        if (DB::transactionLevel()<1) throw new \LogicException('Finished stock requires a transaction and locked row.');
+        if ($existing=StockLog::where('op_key',$key)->first()) {
+            if ((int)$existing->stock_id!==(int)$s->id||(int)$existing->change_piece_count!==$pieces||$existing->biz_type!==$biz||(string)$existing->biz_id!==(string)$bizId||$existing->business_date!==$date) self::reject('此操作标识已用于不同业务。');
+            return $existing;
+        }
+        if ($s->snapshot_version!==1||$s->type!==3||$s->source_type!==2||$s->base_unit!=='pcs'||$s->status!==1) self::reject('不是可操作的本系统成品库存。');
+        $p=ProductionBatch::whereKey($s->source_id)->where('snapshot_version',1)->where('status',1)->first();
+        if (!$p||(int)$p->product_id!==(int)$s->product_id||$p->packed_pieces!==$s->in_piece_count||StockMath::scaled($s->in_qty)!==$s->in_piece_count*1000) self::reject('成品生产来源或初始块数不一致。');
+        if ($date<$s->stocked_date||$date>now()->toDateString()||!in_array($biz,['OUTPUT','PROD_VOID','QUALITY'],true)||
+            ($biz==='OUTPUT'&&($pieces!==$p->packed_pieces||$bizId!==(int)$p->id))||($biz==='PROD_VOID'&&($pieces!==-$p->packed_pieces||$bizId!==(int)$p->id))||
+            ($biz==='QUALITY'&&$pieces!==0)) self::reject('成品操作类型、日期或块数不合法。');
+        $before=$s->remain_piece_count;
+        if ($before<0||StockMath::scaled($s->remain_qty,true)!==$before*1000||$before+$pieces<0||$before+$pieces>ProductionMath::MAX_PIECES) self::reject('成品余额不一致或不足。');
+        $last=$s->logs()->orderByDesc('id')->first();
+        if ($last&&((int)$last->after_piece_count!==$before||StockMath::scaled($last->after_qty,true)!==$before*1000)) self::reject('成品余额与最后流水不一致。');
+        if (!$last&&($biz!=='OUTPUT'||$before!==0)) self::reject('缺少可信的成品初始流水。');
+        if ($last&&$biz==='OUTPUT') self::reject('该成品批次已初始入库。');
+        if ($biz==='PROD_VOID'&&($before!==$p->packed_pieces||$s->logs()->count()!==1)) self::reject('成品存在其他库存变更，禁止冲销。');
+        $after=$before+$pieces;
+        $s->fill(['remain_qty'=>StockMath::format($after*1000),'remain_piece_count'=>$after,'updated_by'=>$actor])->save();
+        return StockLog::create([
+            'stock_id'=>$s->id,'op_key'=>$key,'biz_type'=>$biz,'biz_id'=>$bizId,
+            'change_qty'=>StockMath::format($pieces*1000),'before_qty'=>StockMath::format($before*1000),'after_qty'=>StockMath::format($after*1000),
+            'change_piece_count'=>$pieces,'before_piece_count'=>$before,'after_piece_count'=>$after,'business_date'=>$date,
+            'remark'=>$remark,'operator_id'=>ctype_digit($actor)?$actor:null,'actor_key'=>$actor,'metadata'=>$metadata,'created_at'=>now(),
         ]);
     }
 
@@ -139,7 +207,8 @@ final class StockService
             }
             if ($status===1&&!self::canApprove($s,now()->toDateString())) self::reject('日期缺失或已过期，不能确认为可用。请核对标签；未使用的错误到货可冲销后重录。','quality_status');
             if ($s->quality_status===$status) self::reject('质量状态未改变。','quality_status');
-            $this->applyLocked($s,0,$key,'QUALITY',null,now()->toDateString(),$actor,$v['reason'],['from'=>$s->quality_status,'to'=>$status]);
+            $method=$s->type===3?'applyFinishedLocked':'applyLocked';
+            $this->$method($s,0,$key,'QUALITY',null,now()->toDateString(),$actor,$v['reason'],['from'=>$s->quality_status,'to'=>$status]);
             $s->fill(['quality_status'=>$status,'updated_by'=>$actor])->save();
             return $s;
         },3);
@@ -153,8 +222,9 @@ final class StockService
             $seen=true;
             $before=StockMath::scaled($log->before_qty,true);$change=StockMath::scaled($log->change_qty,true);$after=StockMath::scaled($log->after_qty,true);
             if ($balance!==$before||$before+$change!==$after||$after<0) return false;
+            if ($s->type===3&&($before!==(int)$log->before_piece_count*1000||$change!==(int)$log->change_piece_count*1000||$after!==(int)$log->after_piece_count*1000)) return false;
             $balance=$after;
         }
-        return $seen&&$balance===StockMath::scaled((string)$s->remain_qty,true);
+        return $seen&&$balance===StockMath::scaled((string)$s->remain_qty,true)&&($s->type!==3||$balance===$s->remain_piece_count*1000);
     }
 }
