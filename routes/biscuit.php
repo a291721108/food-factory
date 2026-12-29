@@ -9,6 +9,7 @@ use App\Http\Controllers\Biscuit\StockController;
 use App\Http\Controllers\Biscuit\ProductionController;
 use App\Http\Controllers\Biscuit\ShipmentController;
 use App\Http\Controllers\Biscuit\TraceController;
+use App\Http\Controllers\Biscuit\SummaryController;
 use App\Http\Controllers\Biscuit\FoundationAuthController;
 use App\Http\Middleware\BiscuitRequireAuth;
 
@@ -19,7 +20,8 @@ Route::prefix('biscuit')->name('biscuit.')->group(function () {
     Route::get('trace/s/{code}',[TraceController::class,'scan'])->where('code','[A-Fa-f0-9]{32}')->middleware('throttle:120,1')->name('trace.scan');
     Route::get('trace/s/{code}/photo/{asset}',[TraceController::class,'publicPhoto'])->where(['code'=>'[A-Fa-f0-9]{32}','asset'=>'[a-z0-9-]{1,80}'])->middleware('throttle:180,1')->name('trace.publicPhoto');
     Route::middleware(BiscuitRequireAuth::class)->group(function () {
-        Route::get('/',[FoundationController::class,'dashboard'])->name('dashboard');
+        Route::get('/',[SummaryController::class,'dashboard'])->name('dashboard');
+        Route::get('summary',[SummaryController::class,'index'])->name('summary.index');
         Route::post('logout',[FoundationAuthController::class,'logout'])->name('logout');
         foreach (['customer','material','product'] as $kind) {
             Route::get($kind,[FoundationController::class,'index'])->defaults('kind',$kind)->name($kind.'.index');
