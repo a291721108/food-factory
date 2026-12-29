@@ -8,6 +8,7 @@ use App\Http\Controllers\Biscuit\InboundController;
 use App\Http\Controllers\Biscuit\StockController;
 use App\Http\Controllers\Biscuit\ProductionController;
 use App\Http\Controllers\Biscuit\ShipmentController;
+use App\Http\Controllers\Biscuit\TraceController;
 use App\Http\Controllers\Biscuit\FoundationAuthController;
 use App\Http\Middleware\BiscuitRequireAuth;
 
@@ -15,6 +16,8 @@ use App\Http\Middleware\BiscuitRequireAuth;
 Route::prefix('biscuit')->name('biscuit.')->group(function () {
     Route::get('login',[FoundationAuthController::class,'show'])->name('login');
     Route::post('login',[FoundationAuthController::class,'login'])->middleware('throttle:6,1')->name('login.submit');
+    Route::get('trace/s/{code}',[TraceController::class,'scan'])->where('code','[A-Fa-f0-9]{32}')->middleware('throttle:120,1')->name('trace.scan');
+    Route::get('trace/s/{code}/photo/{asset}',[TraceController::class,'publicPhoto'])->where(['code'=>'[A-Fa-f0-9]{32}','asset'=>'[a-z0-9-]{1,80}'])->middleware('throttle:180,1')->name('trace.publicPhoto');
     Route::middleware(BiscuitRequireAuth::class)->group(function () {
         Route::get('/',[FoundationController::class,'dashboard'])->name('dashboard');
         Route::post('logout',[FoundationAuthController::class,'logout'])->name('logout');
@@ -65,6 +68,15 @@ Route::prefix('biscuit')->name('biscuit.')->group(function () {
         Route::get('shipment/{id}',[ShipmentController::class,'show'])->whereNumber('id')->name('shipment.show');
         Route::patch('shipment/{id}/logistics',[ShipmentController::class,'logistics'])->whereNumber('id')->name('shipment.logistics');
         Route::patch('shipment/{id}/reverse',[ShipmentController::class,'reverse'])->whereNumber('id')->name('shipment.reverse');
+        Route::get('trace',[TraceController::class,'index'])->name('trace.index');
+        Route::get('trace/batch/{id}',[TraceController::class,'batch'])->whereNumber('id')->name('trace.batch');
+        Route::post('trace/batch/{id}/generate',[TraceController::class,'generate'])->whereNumber('id')->name('trace.generate');
+        Route::post('trace/batch/{id}/action',[TraceController::class,'action'])->whereNumber('id')->name('trace.action');
+        Route::get('trace/batch/{id}/print/{event}',[TraceController::class,'printPage'])->whereNumber(['id','event'])->name('trace.print');
+        Route::get('trace/production/{id}',[TraceController::class,'detail'])->whereNumber('id')->name('trace.detail');
+        Route::get('trace/raw/{id}',[TraceController::class,'raw'])->whereNumber('id')->name('trace.raw');
+        Route::get('trace/batch/{id}/publication',[TraceController::class,'publication'])->whereNumber('id')->name('trace.publication');
+        Route::post('trace/batch/{id}/publication',[TraceController::class,'publish'])->whereNumber('id')->name('trace.publish');
         Route::get('stock',[StockController::class,'index'])->name('stock.index');
         Route::get('stock/logs',[StockController::class,'logs'])->name('stock.logs');
         Route::get('stock/{id}',[StockController::class,'show'])->whereNumber('id')->name('stock.show');

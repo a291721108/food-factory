@@ -1,7 +1,7 @@
 @extends('biscuit.layout')
 @section('title','生产批次详情')
 @section('content')
-<div class="page-head"><div><a class="back" href="{{ route('biscuit.production.index') }}">← 返回生产列表</a><h1>{{ $batch->product_name }}</h1><p class="mono">{{ $batch->batch_no }}</p></div><div class="actions">@if($batch->stock)<a class="btn primary" href="{{ route('biscuit.stock.show',$batch->stock->id) }}">成品库存详情</a>@endif<a class="btn" href="{{ route('biscuit.production.create') }}">新增生产</a></div></div>
+<div class="page-head"><div><a class="back" href="{{ route('biscuit.production.index') }}">← 返回生产列表</a><h1>{{ $batch->product_name }}</h1><p class="mono">{{ $batch->batch_no }}</p></div><div class="actions"><a class="btn primary" href="{{ route('biscuit.trace.batch',$batch->id) }}">单品赋码</a><a class="btn" href="{{ route('biscuit.trace.detail',$batch->id) }}">内部溯源</a>@if($batch->stock)<a class="btn primary" href="{{ route('biscuit.stock.show',$batch->stock->id) }}">成品库存详情</a>@endif<a class="btn" href="{{ route('biscuit.production.create') }}">新增生产</a></div></div>
 @if($batch->status===2)<div class="alert warning">该生产记录已冲销，原始照片和生产数据保留。原因：{{ $batch->reverse_reason }}；时间：{{ $batch->reversed_at }}；操作人：{{ $batch->reversed_by }}</div>@endif
 <section class="stock-totals">
 <div><small>实际压缩产出</small><strong>{{ \App\Support\Biscuit\NumberDisplay::decimal($batch->output_weight_g) }} g</strong></div><div><small>合格 / 不合格</small><strong>{{ $batch->good_pieces }} / {{ $batch->bad_pieces }} 块</strong></div><div><small>实际合格包装入库</small><strong>{{ $batch->packed_pieces }} 块</strong></div><div><small>未包装或未入库合格数</small><strong>{{ $batch->good_pieces-$batch->packed_pieces }} 块</strong></div>
@@ -30,7 +30,7 @@
 @if($kind!=='crush')
 <div class="table-wrap"><table><thead><tr><th>实际来源批次</th><th>厂家原批号 / 生产日期</th><th>本次使用量</th><th>原料证据</th></tr></thead><tbody>
 @foreach($sources->get($g['key'],collect()) as $source)
-<tr><td><a href="{{ route('biscuit.stock.show',$source->stock_id) }}">{{ $source->lot_no }}</a><small>{{ $source->material_name }}</small></td><td>{{ $source->inbound?->supplier_batch_no??'未记录' }} / {{ $source->inbound?->manufactured_on??'未记录' }}</td><td>{{ $source->base_unit==='g'?\App\Support\Biscuit\NumberDisplay::jin($source->qty):\App\Support\Biscuit\NumberDisplay::quantity($source->qty,$source->base_unit) }} {{ $source->base_unit==='g'?'斤':($source->base_unit==='pcs'?'个':$source->base_unit) }}</td><td>@if($source->inbound)<a href="{{ route('biscuit.inbound.show',$source->inbound_id) }}">原料标签、照片及报告</a>@else 来源缺失，待核验@endif</td></tr>
+<tr><td><a href="{{ route('biscuit.stock.show',$source->stock_id) }}">{{ $source->lot_no }}</a><small>{{ $source->material_name }}</small></td><td>{{ $source->inbound?->supplier_batch_no??'未记录' }} / {{ $source->inbound?->manufactured_on??'未记录' }}</td><td>{{ $source->base_unit==='g'?\App\Support\Biscuit\NumberDisplay::jin($source->qty):\App\Support\Biscuit\NumberDisplay::quantity($source->qty,$source->base_unit) }} {{ $source->base_unit==='g'?'斤':($source->base_unit==='pcs'?'个':$source->base_unit) }}</td><td>@if($source->inbound)<a href="{{ route('biscuit.inbound.show',$source->inbound_id) }}">原料标签、照片及报告</a>@else 来源缺失，待核验 @endif</td></tr>
 @endforeach
 </tbody></table></div>
 @endif

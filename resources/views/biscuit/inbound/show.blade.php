@@ -25,7 +25,7 @@
 <div class="span-all"><dt>明细备注</dt><dd class="preserve">{{ $line->remark??'—' }}</dd></div>
 <div class="span-all"><dt>原料照片</dt><dd class="inbound-photos">@forelse($line->photo_paths??[] as $i=>$path)<a href="{{ route('biscuit.inbound.photo',[$line->id,$i]) }}" target="_blank" rel="noopener"><img src="{{ route('biscuit.inbound.photo',[$line->id,$i]) }}" alt="原料照片 {{ $i+1 }}"></a>@empty 未上传 @endforelse</dd></div>
 </dl>
-<h3>关联库存批次</h3>
+<div class="prod-head"><h3>关联库存批次</h3><a class="btn" href="{{ route('biscuit.trace.raw',$line->id) }}">原料正向溯源</a></div>
 @forelse($line->stocks as $s)
 <p><a class="mono" href="{{ route('biscuit.stock.show',$s->id) }}">{{ $s->lot_no }}</a> · 当前余额 {{ \App\Support\Biscuit\NumberDisplay::quantity($s->remain_qty,$s->base_unit) }} {{ $s->base_unit }} · {{ \App\Services\Biscuit\StockService::state($s,now()->toDateString()) }}</p>
 @empty

@@ -16,6 +16,8 @@
 <script src="{{ asset('biscuit/production.js') }}?v=two-decimals1" defer></script>
 <link rel="stylesheet" href="{{ asset('biscuit/shipment.css') }}?v=phase6">
 <script src="{{ asset('biscuit/shipment.js') }}?v=phase6" defer></script>
+<link rel="stylesheet" href="{{ asset('biscuit/trace.css') }}?v=phase7">
+<script src="{{ asset('biscuit/trace.js') }}?v=phase7" defer></script>
 </head>
 <body>
 @php
@@ -42,12 +44,10 @@ $modules=['customer'=>'客户档案','material'=>'物料档案','product'=>'商�
         @endforeach
         <div class="nav-label">制造管理</div>
         <a href="{{ route('biscuit.production.index') }}" @class(['nav-link','active'=>request()->routeIs('biscuit.production.*')])><span class="nav-icon">产</span>生产与包装</a>
-        <div class="nav-label">后续批次</div>
-        @foreach(['单品赋码与溯源'] as $label)
-            <span class="nav-link disabled">{{ $label }}<small>待开发</small></span>
-        @endforeach
+        <div class="nav-label">产品溯源</div>
+        <a href="{{ route('biscuit.trace.index') }}" @class(['nav-link','active'=>request()->routeIs('biscuit.trace.*')])><span class="nav-icon">溯</span>单品赋码与溯源</a>
     </nav>
-    <div class="sidebar-foot">第六批 · 大客户发货</div>
+    <div class="sidebar-foot">第七批 · 一物一码与溯源</div>
 </aside>
 <div class="main">
 <header class="topbar">
