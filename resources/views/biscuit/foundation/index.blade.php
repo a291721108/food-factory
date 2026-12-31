@@ -1,7 +1,7 @@
 @extends('biscuit.layout')
 @section('title',$title)
 @section('content')
-<div class="page-head"><div><h1>{{ $title }}</h1><p class="muted">{{ ['customer'=>'维护大客户基本信息，不需要复杂客户等级。','material'=>'原料与包材共用档案；实际到货数量在后续入库页面填写。','product'=>'一个实际商品、一个SKU；按斤、块、盒、箱的参考售价自动换算。'][$kind] }}</p></div><a class="btn primary" href="{{ route('biscuit.'.$kind.'.create') }}">＋ 新增{{ ['customer'=>'客户','material'=>'物料','product'=>'商品'][$kind] }}</a></div>
+<div class="page-head"><div><h1>{{ $title }}</h1><p class="muted">{{ ['customer'=>'维护大客户基本信息。','material'=>'原料与包材共用档案；实际到货数量在后续入库页面填写。','product'=>'一个实际商品、一个SKU；按斤、块、盒、箱的参考售价自动换算。'][$kind] }}</p></div><a class="btn primary" href="{{ route('biscuit.'.$kind.'.create') }}">＋ 新增{{ ['customer'=>'客户','material'=>'物料','product'=>'商品'][$kind] }}</a></div>
 <section class="panel">
 <form method="get" class="filter" action="{{ route('biscuit.'.$kind.'.index') }}">
     <label class="sr-only" for="q">搜索</label><input id="q" name="q" placeholder="{{ ['customer'=>'编号、名称、联系人或电话','material'=>'编号、名称、分类或规格','product'=>'编号、名称、口味或配方'][$kind] }}" value="{{ $q }}" maxlength="100">

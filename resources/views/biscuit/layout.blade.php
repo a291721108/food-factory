@@ -49,7 +49,6 @@ $modules=['customer'=>'客户档案','material'=>'物料档案','product'=>'商�
         <div class="nav-label">产品溯源</div>
         <a href="{{ route('biscuit.trace.index') }}" @class(['nav-link','active'=>request()->routeIs('biscuit.trace.*')])><span class="nav-icon">溯</span>单品赋码与溯源</a>
     </nav>
-    <div class="sidebar-foot">第八批 · 业务汇总</div>
 </aside>
 <div class="main">
 <header class="topbar">

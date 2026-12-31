@@ -23,11 +23,11 @@
 </tr>
 @endforeach
 </tbody></table></div></section>
-@foreach(['first'=>'第一阶段 · 初次分次投料','crush'=>'第二阶段 · 小圆碎料投料','second'=>'第二阶段 · 追加糖及其他原料','pack'=>'包装 · 实际包材领用'] as $kind=>$label)
-<section class="panel form-panel"><h2>{{ $label }}</h2>
-@forelse($groups->get($kind,collect()) as $g)
+@foreach(['first'=>'第一阶段 · 初次分次投料','crush'=>'第二阶段 · 小圆碎料投料','second'=>'第二阶段 · 追加糖及其他原料','pack'=>'包装 · 实际包材领用'] as $processKind=>$processLabel)
+<section class="panel form-panel"><h2>{{ $processLabel }}</h2>
+@forelse($groups->get($processKind,collect()) as $g)
 <article class="prod-detail-row"><div class="prod-head"><h3>第 {{ $g['round_no'] }} 次 · {{ $g['material_name']??'本批小圆饼干碎料' }}</h3><strong>{{ \App\Support\Biscuit\NumberDisplay::quantity($g['input_qty'],$g['input_unit']) }} {{ $g['input_unit'] }}（{{ \App\Support\Biscuit\NumberDisplay::quantity($g['qty'],$g['base_unit']) }} {{ $g['base_unit']==='pcs'?'个':'g' }}）</strong></div><p class="muted">{{ $g['used_on'] }} {{ $g['measured_time']??'' }} {{ $g['remark']??'' }}</p>
-@if($kind!=='crush')
+@if($processKind!=='crush')
 <div class="table-wrap"><table><thead><tr><th>实际来源批次</th><th>厂家原批号 / 生产日期</th><th>本次使用量</th><th>原料证据</th></tr></thead><tbody>
 @foreach($sources->get($g['key'],collect()) as $source)
 <tr><td><a href="{{ route('biscuit.stock.show',$source->stock_id) }}">{{ $source->lot_no }}</a><small>{{ $source->material_name }}</small></td><td>{{ $source->inbound?->supplier_batch_no??'未记录' }} / {{ $source->inbound?->manufactured_on??'未记录' }}</td><td>{{ $source->base_unit==='g'?\App\Support\Biscuit\NumberDisplay::jin($source->qty):\App\Support\Biscuit\NumberDisplay::quantity($source->qty,$source->base_unit) }} {{ $source->base_unit==='g'?'斤':($source->base_unit==='pcs'?'个':$source->base_unit) }}</td><td>@if($source->inbound)<a href="{{ route('biscuit.inbound.show',$source->inbound_id) }}">原料标签、照片及报告</a>@else 来源缺失，待核验 @endif</td></tr>
@@ -37,13 +37,13 @@
 @include('biscuit.production.photos',['photoKey'=>$g['key']])
 </article>
 @empty<p class="muted">没有登记此类领用。</p>@endforelse
-@if($kind==='first')
+@if($processKind==='first')
 <div class="prod-pair">
 <div class="prod-subpanel"><h3>出炉实际重量：{{ \App\Support\Biscuit\NumberDisplay::decimal($batch->baked_weight_g) }}g</h3><p class="muted">{{ $batch->baked_on }}</p>@include('biscuit.production.photos',['photoKey'=>'baked'])</div>
 <div class="prod-subpanel"><h3>复称实际重量：{{ \App\Support\Biscuit\NumberDisplay::decimal($batch->reweighed_weight_g) }}g</h3><p class="muted">{{ $batch->reweighed_on }}</p>@include('biscuit.production.photos',['photoKey'=>'reweighed'])</div>
 </div>
 @endif
-@if($kind==='crush')<p>碎料合计：{{ \App\Support\Biscuit\NumberDisplay::decimal($batch->crushed_weight_g) }}g（本批内部中间产物，不扣库存）</p>@endif
+@if($processKind==='crush')<p>碎料合计：{{ \App\Support\Biscuit\NumberDisplay::decimal($batch->crushed_weight_g) }}g（本批内部中间产物，不扣库存）</p>@endif
 </section>
 @endforeach
 <section class="panel form-panel"><h2>产出、损耗及包装</h2><dl class="details">
@@ -57,23 +57,26 @@
 </section>
 <section class="panel form-panel"><h2>本生产批次实际发货记录</h2><div class="table-wrap"><table><thead><tr><th>发货单号</th><th>客户</th><th>日期</th><th>本批发货块数</th><th>状态</th></tr></thead><tbody>
 @forelse($shipmentRows->groupBy('shipment_id') as $rows)
-@php($s=$rows->first()->shipment)
+@php
+    $s = $rows->first()->shipment;
+@endphp
 <tr><td>@if($s)<a class="mono" href="{{ route('biscuit.shipment.show',$s->id) }}">{{ $s->shipment_no }}</a>@else 关联缺失 @endif</td><td>{{ $s?->customer_name??'待核验' }}</td><td>{{ $s?->shipped_on??'—' }}</td><td>{{ $rows->sum('piece_count') }} 块</td><td>{{ $s?(\App\Models\Biscuit\Shipment::STATUS[$s->status]??'待核验'):'待核验' }}</td></tr>
 @empty<tr><td colspan="5" class="empty">暂无本批次发货记录</td></tr>@endforelse
 </tbody></table></div></section>
 <section class="panel form-panel"><h2>关联日常台账</h2><p class="muted">按确切记录ID关联，不根据日期自动推断。仅列出符合日期范围的最近100条未关联记录；关联质检若未判定或不合格，成品不会计入可用余额。</p>
-@foreach(['baking'=>'烘烤温度','quality'=>'质检抽查','energy'=>'用电记录','equipment'=>'设备记录'] as $kind=>$label)
-@php
-$records=match($kind){'baking'=>$batch->baking,'quality'=>$batch->inspections,'energy'=>$batch->energy,'equipment'=>$batch->equipment};
-$options=match($kind){'baking'=>$bakingOptions,'quality'=>$qualityOptions,'energy'=>$energyOptions,'equipment'=>$equipmentOptions};
-@endphp
-<div class="prod-head"><h3>{{ $label }}</h3><a class="btn" href="{{ route('biscuit.ledger.'.$kind.'.create') }}" target="_blank" rel="noopener">新增{{ $label }}记录</a></div>
-@forelse($records as $r)
-<p><a href="{{ route('biscuit.ledger.'.$kind.'.show',$r->id) }}">记录 #{{ $r->id }} · {{ $kind==='quality'?$r->inspection_date:$r->record_date }}</a> @if($kind==='quality')（{{ [0=>'未判定',1=>'合格',2=>'不合格'][$r->result]??'未知' }}）@endif</p>
+@foreach([
+    'baking' => ['label' => '烘烤温度', 'records' => $batch->baking, 'options' => $bakingOptions],
+    'quality' => ['label' => '质检抽查', 'records' => $batch->inspections, 'options' => $qualityOptions],
+    'energy' => ['label' => '用电记录', 'records' => $batch->energy, 'options' => $energyOptions],
+    'equipment' => ['label' => '设备记录', 'records' => $batch->equipment, 'options' => $equipmentOptions],
+] as $ledgerKind => $ledger)
+<div class="prod-head"><h3>{{ $ledger['label'] }}</h3><a class="btn" href="{{ route('biscuit.ledger.'.$ledgerKind.'.create') }}" target="_blank" rel="noopener">新增{{ $ledger['label'] }}记录</a></div>
+@forelse($ledger['records'] as $r)
+<p><a href="{{ route('biscuit.ledger.'.$ledgerKind.'.show',$r->id) }}">记录 #{{ $r->id }} · {{ $ledgerKind==='quality'?$r->inspection_date:$r->record_date }}</a> @if($ledgerKind==='quality')（{{ [0=>'未判定',1=>'合格',2=>'不合格'][$r->result]??'未知' }}）@endif</p>
 @empty <p class="muted">尚未关联，不代表已进行检验或温度记录。</p>@endforelse
-@if($batch->status===1&&$options->isNotEmpty())
-<form class="prod-link-form" method="post" action="{{ route('biscuit.production.ledger',$batch->id) }}" data-confirm="确认该台账真实属于此生产批次？">@csrf<input name="kind" type="hidden" value="{{ $kind }}">
-<label class="field">选择真实记录<select name="record_id" required><option value="">请选择</option>@foreach($options as $r)<option value="{{ $r->id }}">#{{ $r->id }} · {{ $kind==='quality'?$r->inspection_date:$r->record_date }} · {{ $r->batch_reference??'无现场编号' }} @if($kind==='quality') {{ [0=>'未判定',1=>'合格',2=>'不合格'][$r->result]??'未知' }} @endif</option>@endforeach</select></label><label class="prod-check"><input type="checkbox" name="confirmed" value="1" required> 已核实实际对应</label><button class="btn" type="submit">关联台账</button>
+@if($batch->status===1&&$ledger['options']->isNotEmpty())
+<form class="prod-link-form" method="post" action="{{ route('biscuit.production.ledger',$batch->id) }}" data-confirm="确认该台账真实属于此生产批次？">@csrf<input name="kind" type="hidden" value="{{ $ledgerKind }}">
+<label class="field">选择真实记录<select name="record_id" required><option value="">请选择</option>@foreach($ledger['options'] as $r)<option value="{{ $r->id }}">#{{ $r->id }} · {{ $ledgerKind==='quality'?$r->inspection_date:$r->record_date }} · {{ $r->batch_reference??'无现场编号' }} @if($ledgerKind==='quality') {{ [0=>'未判定',1=>'合格',2=>'不合格'][$r->result]??'未知' }} @endif</option>@endforeach</select></label><label class="prod-check"><input type="checkbox" name="confirmed" value="1" required> 已核实实际对应</label><button class="btn" type="submit">关联台账</button>
 </form>
 @endif
 @endforeach
